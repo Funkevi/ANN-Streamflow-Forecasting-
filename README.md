@@ -30,11 +30,11 @@ each river's water comes from this week: new rain, melting snow, or what was alr
 
 ## Run it
 
-You need [Python 3.11 or newer](https://www.python.org/downloads/). Nothing to train: the finished model is in the repository.
+**Windows, nothing to install:** download
+[`streamflow.exe`](https://github.com/Funkevi/ANN-Streamflow-Forecasting-/releases/download/v2.0.0/streamflow.exe) (40 MB) and double-click it.
+It is not code-signed, so Windows may warn the first time: choose *More info*, then *Run anyway*.
 
-**Windows:** download the project and double-click `start.bat`.
-
-**Any system:**
+**With [Python 3.11 or newer](https://www.python.org/downloads/):** on Windows, download the project and double-click `start.bat`. On any system:
 
 ```bash
 git clone https://github.com/Funkevi/ANN-Streamflow-Forecasting-.git
@@ -43,7 +43,7 @@ python -m pip install -r requirements.txt
 python -m streamflow
 ```
 
-The app opens at <http://localhost:8850> and makes a fresh forecast, which takes about a minute. It then works from the saved
+There is nothing to train: the finished model is in the repository. The app opens at <http://localhost:8850> and makes a fresh forecast, which takes about a minute. It then works from the saved
 one until you press **Update now**.
 
 In the terminal:
