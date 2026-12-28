@@ -1,0 +1,659 @@
+{
+  "lid": "FIHM1",
+  "usgsId": "01013500",
+  "reachId": "724696",
+  "name": "Fish River at Fort Kent",
+  "description": "",
+  "rfc": {
+    "abbreviation": "NERFC",
+    "name": "Northeast River Forecast Center"
+  },
+  "wfo": {
+    "abbreviation": "CAR",
+    "name": "Caribou"
+  },
+  "state": {
+    "abbreviation": "ME",
+    "name": "Maine"
+  },
+  "county": "Aroostook",
+  "timeZone": "EST5EDT",
+  "latitude": 47.2375,
+  "longitude": -68.58277778,
+  "pedts": {
+    "observed": "HGIRG",
+    "forecast": "HGIFF"
+  },
+  "status": {
+    "observed": {
+      "primary": 6.25,
+      "primaryUnit": "ft",
+      "secondary": 3.76,
+      "secondaryUnit": "kcfs",
+      "floodCategory": "no_flooding",
+      "validTime": "2026-12-28T05:45:00Z"
+    },
+    "forecast": {
+      "primary": -999,
+      "primaryUnit": "",
+      "secondary": -999,
+      "secondaryUnit": "",
+      "floodCategory": "fcst_not_current",
+      "validTime": "0001-01-01T00:00:00Z"
+    }
+  },
+  "flood": {
+    "stageUnits": "ft",
+    "flowUnits": "cfs",
+    "categories": {
+      "major": {
+        "stage": 13,
+        "flow": -9999
+      },
+      "moderate": {
+        "stage": 12,
+        "flow": 16586
+      },
+      "minor": {
+        "stage": 11,
+        "flow": 13892
+      },
+      "action": {
+        "stage": 10.5,
+        "flow": 12612
+      }
+    },
+    "lro": {
+      "minorCS": "< 0.05",
+      "moderateCS": "< 0.05",
+      "majorCS": "< 0.05",
+      "producedTime": "2026-12-21T11:33:05Z",
+      "interval": "DJF"
+    },
+    "crests": {
+      "historic": [
+        {
+          "occurredTime": "2008-04-30T21:15:00Z",
+          "stage": 13.93,
+          "flow": 18300,
+          "preliminary": "R",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1973-04-30T00:00:00Z",
+          "stage": 12.43,
+          "flow": 17800,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2018-05-03T22:15:00Z",
+          "stage": 12.02,
+          "flow": 16200,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1983-04-26T00:00:00Z",
+          "stage": 11.75,
+          "flow": 15900,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1961-05-16T00:00:00Z",
+          "stage": 11.49,
+          "flow": 15200,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2019-04-28T22:02:00Z",
+          "stage": 11.2,
+          "flow": 14400,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1979-04-30T00:00:00Z",
+          "stage": 11.11,
+          "flow": 13100,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1969-05-11T00:00:00Z",
+          "stage": 10.88,
+          "flow": 0,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2005-05-01T00:00:00Z",
+          "stage": 10.88,
+          "flow": 0,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1969-05-12T00:00:00Z",
+          "stage": 10.82,
+          "flow": 12500,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1958-04-26T00:00:00Z",
+          "stage": 10.81,
+          "flow": 12000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1934-04-26T00:00:00Z",
+          "stage": 10.5,
+          "flow": 11000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1942-05-05T00:00:00Z",
+          "stage": 10.45,
+          "flow": 10600,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1984-05-02T00:00:00Z",
+          "stage": 10.43,
+          "flow": 11600,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1934-05-04T00:00:00Z",
+          "stage": 10.3,
+          "flow": 10700,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1947-05-08T00:00:00Z",
+          "stage": 10.27,
+          "flow": 11000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1955-05-05T00:00:00Z",
+          "stage": 10.25,
+          "flow": 10900,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1939-05-11T00:00:00Z",
+          "stage": 10.2,
+          "flow": 10700,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1933-05-05T00:00:00Z",
+          "stage": 10.15,
+          "flow": 9980,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1974-05-16T00:00:00Z",
+          "stage": 10.04,
+          "flow": 11000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1996-04-28T00:00:00Z",
+          "stage": 10.01,
+          "flow": 10900,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2023-04-25T01:15:00Z",
+          "stage": 8.78,
+          "flow": 8570,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2022-04-29T09:30:00Z",
+          "stage": 8.64,
+          "flow": 8270,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2020-05-05T04:45:00Z",
+          "stage": 8.49,
+          "flow": 7950,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2024-04-16T03:00:00Z",
+          "stage": 8.02,
+          "flow": 6980,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2021-04-12T08:15:00Z",
+          "stage": 7.59,
+          "flow": 6130,
+          "preliminary": "O",
+          "olddatum": false
+        }
+      ],
+      "recent": [
+        {
+          "occurredTime": "2024-04-16T03:00:00Z",
+          "stage": 8.02,
+          "flow": 6980,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2023-04-25T01:15:00Z",
+          "stage": 8.78,
+          "flow": 8570,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2022-04-29T09:30:00Z",
+          "stage": 8.64,
+          "flow": 8270,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2021-04-12T08:15:00Z",
+          "stage": 7.59,
+          "flow": 6130,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2020-05-05T04:45:00Z",
+          "stage": 8.49,
+          "flow": 7950,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2019-04-28T22:02:00Z",
+          "stage": 11.2,
+          "flow": 14400,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2018-05-03T22:15:00Z",
+          "stage": 12.02,
+          "flow": 16200,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2008-04-30T21:15:00Z",
+          "stage": 13.93,
+          "flow": 18300,
+          "preliminary": "R",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2005-05-01T00:00:00Z",
+          "stage": 10.88,
+          "flow": 0,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1996-04-28T00:00:00Z",
+          "stage": 10.01,
+          "flow": 10900,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1984-05-02T00:00:00Z",
+          "stage": 10.43,
+          "flow": 11600,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1983-04-26T00:00:00Z",
+          "stage": 11.75,
+          "flow": 15900,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1979-04-30T00:00:00Z",
+          "stage": 11.11,
+          "flow": 13100,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1974-05-16T00:00:00Z",
+          "stage": 10.04,
+          "flow": 11000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1973-04-30T00:00:00Z",
+          "stage": 12.43,
+          "flow": 17800,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1969-05-12T00:00:00Z",
+          "stage": 10.82,
+          "flow": 12500,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1969-05-11T00:00:00Z",
+          "stage": 10.88,
+          "flow": 0,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1961-05-16T00:00:00Z",
+          "stage": 11.49,
+          "flow": 15200,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1958-04-26T00:00:00Z",
+          "stage": 10.81,
+          "flow": 12000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1955-05-05T00:00:00Z",
+          "stage": 10.25,
+          "flow": 10900,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1947-05-08T00:00:00Z",
+          "stage": 10.27,
+          "flow": 11000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1942-05-05T00:00:00Z",
+          "stage": 10.45,
+          "flow": 10600,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1939-05-11T00:00:00Z",
+          "stage": 10.2,
+          "flow": 10700,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1934-05-04T00:00:00Z",
+          "stage": 10.3,
+          "flow": 10700,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1934-04-26T00:00:00Z",
+          "stage": 10.5,
+          "flow": 11000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1933-05-05T00:00:00Z",
+          "stage": 10.15,
+          "flow": 9980,
+          "preliminary": "O",
+          "olddatum": false
+        }
+      ]
+    },
+    "lowWaters": {
+      "historic": []
+    },
+    "impacts": [
+      {
+        "stage": 16.5,
+        "statement": "Low sections of Bradbury Road in Fort Kent are flooded and homes inundated on the river side. Historic flooding on the Fish River chain of lakes resulting in significant flooding of camps and homes along the lakes. "
+      },
+      {
+        "stage": 14,
+        "statement": "Fort Kent Main Street bridge fully inundated with high water and impassable."
+      },
+      {
+        "stage": 13,
+        "statement": "Major flooding. Dozens of homes or camps inundated from Portage Lake to Eagle Lake and downstream. River reaches the decking of the Main Street bridge in Fort Kent. The Blockhouse area and much of West Main Street in Fort Kent inundated."
+      },
+      {
+        "stage": 12,
+        "statement": "Moderate flooding. Homes in the Soldier Pond area of Wallagrass threatened. West approach of Soldier Pond Bridge inundated with bridge closed. Dangerous flow begins to threaten the Fort Kent Main Street bridge. "
+      },
+      {
+        "stage": 11,
+        "statement": "Minor flooding. Water reaches the bottom of the Main Street bridge in Fort Kent. Water encroaches on properties along Bradbury Road in Fort Kent. Camps and some homes threatened on the Fish River from Wallagrass to Fort Kent. Fish River chain of lakes significantly elevated resulting in minor lake flooding. "
+      },
+      {
+        "stage": 10.5,
+        "statement": "River approaches bankfull from Fish River Falls downstream to the confluence with the St. John River."
+      }
+    ]
+  },
+  "images": {
+    "probability": {
+      "weekint": {
+        "stage": "https://water.noaa.gov/resources/probabilistic/exceedance/FIHM1.SSTG.prob.weekint.gif",
+        "flow": "https://water.noaa.gov/resources/probabilistic/exceedance/FIHM1.QINE.prob.weekint.gif",
+        "volume": "https://water.noaa.gov/resources/probabilistic/exceedance/FIHM1.volume.prob.weekint.gif"
+      },
+      "entperiod": {
+        "stage": "https://water.noaa.gov/resources/probabilistic/exceedance/FIHM1.SSTG.exceed.90day.gif",
+        "flow": "https://water.noaa.gov/resources/probabilistic/exceedance/FIHM1.QINE.exceed.90day.gif",
+        "volume": ""
+      },
+      "shortrange": "https://water.noaa.gov/resources/probabilistic/short_term/FIHM1.shortrange.hefs.png"
+    },
+    "hydrograph": {
+      "default": "https://water.noaa.gov/resources/hydrographs/fihm1_hg.png",
+      "floodcat": "https://water.noaa.gov/resources/hydrographs/fihm1_record.png"
+    },
+    "photos": [
+      {
+        "id": "5493892431117095406",
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            47.2375,
+            -68.58277778
+          ]
+        },
+        "properties": {
+          "image": "https://water.noaa.gov/resources/photos/fihm1/5493892431117095406.jpeg",
+          "caption": "Fish River on 4/30/2008 flooded at 13.8 feet"
+        }
+      },
+      {
+        "id": "6558182088660881902",
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            47.2375,
+            -68.58277778
+          ]
+        },
+        "properties": {
+          "image": "https://water.noaa.gov/resources/photos/fihm1/6558182088660881902.jpeg",
+          "caption": "Fish River Gage from Bradbury Rd Upstream"
+        }
+      },
+      {
+        "id": "17764551293561868782",
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            47.2375,
+            -68.58277778
+          ]
+        },
+        "properties": {
+          "image": "https://water.noaa.gov/resources/photos/fihm1/17764551293561868782.jpeg",
+          "caption": "Fish River Gage from Bradbury Rd Downstream"
+        }
+      },
+      {
+        "id": "17851533422212026862",
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            47.2375,
+            -68.58277778
+          ]
+        },
+        "properties": {
+          "image": "https://water.noaa.gov/resources/photos/fihm1/17851533422212026862.jpeg",
+          "caption": "Fish River Gage from Bradbury Rd"
+        }
+      },
+      {
+        "id": "6592480464831320558",
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            47.2375,
+            -68.58277778
+          ]
+        },
+        "properties": {
+          "image": "https://water.noaa.gov/resources/photos/fihm1/6592480464831320558.jpeg",
+          "caption": "Gage House Facing Downstream"
+        }
+      },
+      {
+        "id": "6697667894697333230",
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            47.2375,
+            -68.58277778
+          ]
+        },
+        "properties": {
+          "image": "https://water.noaa.gov/resources/photos/fihm1/6697667894697333230.jpeg",
+          "caption": "Gage House Facing Upstream"
+        }
+      }
+    ]
+  },
+  "dataAttribution": [
+    {
+      "abbrev": "US Geological Survey",
+      "text": "USGS--Water Resources of the United States",
+      "title": "US Geological Survey",
+      "url": "https://waterdata.usgs.gov/nwis"
+    },
+    {
+      "abbrev": "USGS",
+      "text": "01013500",
+      "title": "Observations courtesy of U.S. Geological Survey",
+      "url": "https://waterdata.usgs.gov/nwis/inventory/?site_no=01013500"
+    }
+  ],
+  "impactsLowWaters": [],
+  "normalThreshold": {
+    "value": 0,
+    "units": "ft"
+  },
+  "hydronotes": [
+    {
+      "statement": "Stage may be affected by ice.",
+      "effective": "1101",
+      "expiration": "1231"
+    },
+    {
+      "statement": "Stage may be affected by ice.",
+      "effective": "0101",
+      "expiration": "0501"
+    }
+  ],
+  "datums": {
+    "vertical": {
+      "value": [
+        {
+          "label": "North American Vertical Datum of 1988",
+          "abbrev": "NAVD88",
+          "description": "A fixed reference for elevations determined by geodetic leveling. The datum was derived from a general adjustment of the first-order terrestrial leveling nets of the United States, Canada, and Mexico. In the adjustment, only the height of the primary tidal bench mark, referenced to the International Great Lakes Datum of 1985 (IGLD 85) local mean sea level height value, at Father Point, Rimouski, Quebec, Canada was held fixed, thus providing minimum constraint. NAVD 88 and IGLD 85 are identical. However, NAVD 88 bench mark values are given in Helmert orthometric height units while IGLD 85 values are in dynamic heights. See International Great Lakes Datum of 1985, National Geodetic Vertical Datum of 1929, and geopotential difference. NAVD 88 should not be used as Mean Sea Level.",
+          "value": 510.64
+        },
+        {
+          "label": "National Geodetic Vertical Datum of 1929",
+          "abbrev": "NGVD29",
+          "description": "A fixed reference adopted as a standard geodetic datum for elevations determined by leveling. The datum was derived for surveys from a general adjustment of the first-order leveling nets of both the United States and Canada. In the adjustment, mean sea level was held fixed as observed at 21 tide stations in the United States and 5 in Canada. The year indicates the time of the general adjustment. A synonym for Sea-level Datum of 1929. The geodetic datum is fixed and does not take into account the changing stands of sea level. Because there are many variables affecting sea level, and because the geodetic datum represents a best fit over a broad area, the relationship between the geodetic datum and local mean sea level is not consistent from one location to another in either time or space. For this reason, the National Geodetic Vertical Datum should not be confused with mean sea level. See North American Vertical Datum of 1988 (NAVD 88). NGVD 29 should not be used as Mean Sea Level. NGVD 29 is no longer supported by NGS.",
+          "value": 511.38
+        }
+      ]
+    },
+    "horizontal": {
+      "value": []
+    },
+    "notes": {
+      "value": []
+    }
+  },
+  "inundation": {
+    "enabled": false,
+    "url": "",
+    "zeroDatum": null,
+    "downloads": null,
+    "siteSpecificInfo": "",
+    "dataAttribution": []
+  },
+  "upstreamLid": "",
+  "downstreamLid": "FTKM1",
+  "inService": {
+    "enabled": true,
+    "message": ""
+  },
+  "lowThreshold": null,
+  "forecastReliability": "Forecasts are issued routinely year-round.",
+  "TruncateObs": "-1",
+  "TruncateFcst": "3",
+  "ObservedFloodCategory": "no_flooding",
+  "ForecastFloodCategory": "fcst_not_current"
+}

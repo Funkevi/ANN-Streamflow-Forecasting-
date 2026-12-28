@@ -1,0 +1,2 @@
+# Batch files need Windows line endings, also in the ZIP that GitHub makes.
+*.bat text eol=crlf

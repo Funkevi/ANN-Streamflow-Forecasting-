@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Streamflow: seven-day river forecasts</title>
+<meta name="description" content="Seven-day forecasts for 120 rivers across the United States, with honest uncertainty.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>try{const t=localStorage.theme;if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="logo" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 11c4.3-4 8.7-4 13 0s8.7 4 13 0" /><path d="M3 20c4.3-4 8.7-4 13 0s8.7 4 13 0" /></svg>Streamflow</a>
+  <nav aria-label="Main">
+    <a href="#/" data-page="home">Rivers</a>
+    <a href="#/world" data-page="world">Anywhere on Earth</a>
+    <a href="#/accuracy" data-page="accuracy">How good is it?</a>
+  </nav>
+  <div class="tools">
+    <button id="units" type="button"></button>
+    <button id="theme" type="button"></button>
+  </div>
+</header>
+<main id="main" tabindex="-1"><p class="loading">Loading rivers…</p></main>
+<footer>
+  <p><strong>This is not an official flood warning.</strong> In the United States follow <a href="https://water.noaa.gov/">the National Weather Service</a>; elsewhere, your national flood agency.</p>
+  <p>River levels: USGS. Measured weather: gridMET. Weather forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Flood levels and official forecasts: NWS. Catchment facts: CAMELS (CC BY 4.0). World rivers: GloFAS, Copernicus Emergency Management Service.</p>
+</footer>
+<div id="tip" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
