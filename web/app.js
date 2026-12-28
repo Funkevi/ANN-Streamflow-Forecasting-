@@ -35,7 +35,7 @@ const rainText = mm => metric ? `${mm.toFixed(mm < 10 ? 1 : 0)} mm` : `${(mm / 2
 const tempText = c => metric ? `${Math.round(c)}°C` : `${Math.round(c * 1.8 + 32)}°F`;
 const tempStep = c => `${c > 0 ? '+' : ''}${metric ? c : Math.round(c * 1.8)}°${metric ? 'C' : 'F'}`;
 export const share = p => p == null ? 'not known' : `${Math.round(p * 100)}%`;  // something counted
-export const percent = p => p == null ? 'not known' : p < 0.01 ? 'under 1%' : p > 0.99 ? 'over 99%' : `${Math.round(p * 100)}%`;
+export const percent = p => p == null ? 'not known' : p < 0.01 ? 'under 1%' : p === 1 ? '100%' : p > 0.99 ? 'over 99%' : `${Math.round(p * 100)}%`;
 const fullName = r => `${r.river} ${r.place}`;
 
 // ---- words for numbers ---------------------------------------------------------------------
@@ -68,9 +68,11 @@ function verdict(middle, flow, issued) {
   return `It will stay near ${flowText(middle[3])} all week.`;
 }
 
+const FLOOD = 0.1;  // from here on a river is marked as able to flood
+
 function tagFor(live) {
-  if (live.flood_chance >= 0.2) return html('span', { class: 'tag alert' }, `Flood chance ${percent(live.flood_chance)}`);
-  if (live.high_chance >= 0.2) return html('span', { class: 'tag alert' }, `High-water chance ${percent(live.high_chance)}`);
+  if (live.flood_chance >= FLOOD) return html('span', { class: 'tag alert' }, `Flood chance ${percent(live.flood_chance)}`);
+  if (live.high_chance >= 0.2) return html('span', { class: 'tag high' }, `High-water chance ${percent(live.high_chance)}`);
   const rank = rankOf(live);
   if (!rank) return html('span', { class: 'tag' }, 'No recent reading');
   const side = live.rank >= 0.75 ? ' high' : live.rank < 0.25 ? ' low' : '';
@@ -95,7 +97,7 @@ async function homePage() {
     holder.replaceChildren(drawMap(map, rivers, mode));
     const items = mode === 'now' ? RANKS.map(r => [r.name, svg('circle', { cx: 7, cy: 7, r: r.size, fill: r.colour })])
       : Object.values(TRENDS).map(t => [t.name, svg('path', { d: t.shape, transform: 'translate(7 7)', fill: t.colour })]);
-    items.push(['High water possible', svg('circle', { cx: 7, cy: 7, r: 7, fill: 'none', stroke: '#ff5d5b', 'stroke-width': 2.2 })]);
+    items.push(['Could flood', svg('circle', { cx: 7, cy: 7, r: 7, fill: 'none', stroke: '#ff5d5b', 'stroke-width': 2.2 })]);
     key.replaceChildren(...items.map(([name, mark]) => html('span', {}, svg('svg', { viewBox: '0 0 14 14' }, mark), name)));
   };
   paint();
@@ -108,7 +110,7 @@ async function homePage() {
       html('div', { class: 'head' },
         html('div', {}, html('h1', {}, 'What the rivers will do this week'),
           html('p', {}, 'Of ', html('strong', {}, `${rivers.length} rivers`), ', ', html('strong', {}, `${rising} will rise`), ` and ${high} are running high for the season. `,
-            alarm ? html('strong', {}, `${alarm} could reach high water.`) : 'None is likely to reach high water.')),
+            alarm ? html('strong', {}, `${alarm} could flood.`) : 'None is likely to flood.')),
         finder(rivers)),
       html('div', { class: 'mapbar' }, seg, key), holder)),
     html('div', { class: 'wrap stack' }, freshness(today),
@@ -118,8 +120,8 @@ async function homePage() {
       allRivers(rivers)));
 }
 
-const isAlarm = r => r.live.high_chance >= 0.2 || r.live.flood_chance >= 0.2;
-const urgency = r => r.live.high_chance * 10 + Math.min(3, Math.max(...r.live.middle) / Math.max(r.live.flow ?? 1e9, 0.5) - 1);
+const isAlarm = r => r.live.flood_chance >= FLOOD;
+const urgency = r => r.live.flood_chance * 20 + r.live.high_chance * 5 + Math.min(3, Math.max(...r.live.middle) / Math.max(r.live.flow ?? 1e9, 0.5) - 1);
 
 function drawMap(map, rivers, mode) {
   const root = svg('svg', { class: 'map', viewBox: `0 0 ${map.width} ${map.height}`, role: 'group', 'aria-label': 'Map of the rivers' });
@@ -175,9 +177,9 @@ const card = r => html('a', { class: 'card', href: `#/river/${r.id}` },
 function allRivers(rivers) {
   const body = html('tbody'), states = [...new Set(rivers.map(r => r.state))].sort();
   const pick = html('select', { id: 'state', 'aria-label': 'State' }, html('option', { value: '' }, 'Every state'), states.map(s => html('option', {}, s)));
-  const sort = html('select', { id: 'sort', 'aria-label': 'Sort by' }, [['rise', 'Biggest rise first'], ['chance', 'High-water chance first'], ['rank', 'Highest for the season first'], ['name', 'By name']].map(([v, t]) => html('option', { value: v }, t)));
+  const sort = html('select', { id: 'sort', 'aria-label': 'Sort by' }, [['rise', 'Biggest rise first'], ['chance', 'Flood chance first'], ['rank', 'Highest for the season first'], ['name', 'By name']].map(([v, t]) => html('option', { value: v }, t)));
   const orders = {
-    rise: (a, b) => growth(b) - growth(a), chance: (a, b) => b.live.high_chance - a.live.high_chance,
+    rise: (a, b) => growth(b) - growth(a), chance: (a, b) => b.live.flood_chance - a.live.flood_chance,
     rank: (a, b) => (b.live.rank ?? -1) - (a.live.rank ?? -1), name: (a, b) => a.river.localeCompare(b.river) };
   const growth = r => r.live.flow == null ? -1 : Math.max(...r.live.middle) / Math.max(r.live.flow, 0.5);
   let all = false;
@@ -188,7 +190,7 @@ function allRivers(rivers) {
       const peak = r.live.middle.indexOf(Math.max(...r.live.middle));
       return html('tr', {}, html('td', {}, html('a', { href: `#/river/${r.id}` }, r.river), html('div', { class: 'soft small' }, r.place)),
         html('td', { class: 'r num' }, flowText(r.live.flow, true)), html('td', { class: 'r num' }, flowText(r.live.middle[peak], true), html('div', { class: 'soft small' }, dayName(addDays(todayIssued, peak + 1)))),
-        html('td', { class: 'r num hide-s' }, flowText(r.live.middle[6], true)), html('td', { class: 'r num' }, percent(r.live.high_chance)), html('td', { class: 'hide-s' }, rankOf(r.live)?.name ?? 'Not known'));
+        html('td', { class: 'r num hide-s' }, flowText(r.live.middle[6], true)), html('td', { class: 'r num' }, percent(r.live.flood_chance)), html('td', { class: 'hide-s' }, rankOf(r.live)?.name ?? 'Not known'));
     }));
     more.hidden = found.length <= 12;
     more.textContent = all ? 'Show fewer' : `Show all ${found.length}`;
@@ -198,7 +200,7 @@ function allRivers(rivers) {
   paint();
   return html('section', {}, html('div', { class: 'row apart' }, html('h2', {}, 'All rivers'), html('div', { class: 'row' }, pick, sort)),
     html('div', { class: 'tablewrap' }, html('table', {}, html('thead', {}, html('tr', {}, html('th', {}, 'River'), html('th', { class: 'r' }, `Now, ${flowUnit()}`),
-      html('th', { class: 'r' }, 'Will peak at'), html('th', { class: 'r hide-s' }, 'In 7 days'), html('th', { class: 'r' }, 'High-water chance'), html('th', { class: 'hide-s' }, 'For the season'))), body)), more);
+      html('th', { class: 'r' }, 'Will peak at'), html('th', { class: 'r hide-s' }, 'In 7 days'), html('th', { class: 'r' }, 'Flood chance'), html('th', { class: 'hide-s' }, 'For the season'))), body)), more);
 }
 
 // ---- how fresh the forecast is; the local app can refresh it ------------------------------------
@@ -242,12 +244,11 @@ async function poll(box, text) {
 
 let forecaster;
 async function riverPage(id) {
-  const [profile, live, today, map] = await Promise.all([load(`data/rivers/${id}.json`), load(`live/rivers/${id}.json`), load('live/today.json'), load('data/map.json')]);
+  const [profile, live, today, map, checked] = await Promise.all([load(`data/rivers/${id}.json`), load(`live/rivers/${id}.json`), load('live/today.json'), load('data/map.json'), load('data/overflow.json')]);
   forecaster ??= Forecaster.load().catch(error => { forecaster = null; throw error; });
   const river = new River(await forecaster, profile, live);
   const plain = river.ask(), column = k => plain.flow.map(row => row[k]), middle = column(MIDDLE), summary = today.rivers[id];
-  const chances = river.chance(plain.z, profile.high), minor = profile.levels.minor;
-  const floods = minor ? river.chance(plain.z, minor) : null;
+  const chances = river.chance(plain.z, profile.high), flood = river.flood(plain.z);
   const peak = middle.indexOf(Math.max(...middle));
 
   const star = html('button', { class: 'btn', type: 'button', onclick: () => {
@@ -264,8 +265,7 @@ async function riverPage(id) {
   const now = live.now, facts = html('div', { class: 'facts' },
     fact(now ? flowText(now.flow) : flowText(summary.flow), now ? `Now, read ${new Date(now.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : summary.age ? `Last reading, ${summary.age + 1} days ago` : 'Yesterday’s average'),
     fact(flowText(middle[peak]), `Predicted peak, ${dayName(addDays(live.issued, peak + 1), 'long')}`),
-    fact(percent(Math.max(...chances)), 'Chance of high water'),
-    floods ? fact(percent(Math.max(...floods)), 'Chance of a minor flood') : null);
+    fact(percent(flood.week), 'Chance of flooding this week'));
   const [bx, by, bw, bh] = boxOf(profile);
   const locator = svg('svg', { class: 'locator', preserveAspectRatio: 'xMidYMid slice', viewBox: `${bx} ${by} ${bw} ${bh}`, role: 'img', 'aria-label': `The land that drains into this river: ${Math.round(profile.area_km2).toLocaleString('en-US')} square kilometres` },
     map.states.map(s => svg('path', { class: 'state', d: s.path })), svg('path', { class: 'basin', d: profile.outline }), svg('circle', { cx: profile.x, cy: profile.y, r: bw / 45, fill: '#ff8a2b' }));
@@ -276,10 +276,11 @@ async function riverPage(id) {
       html('h1', {}, profile.river), html('p', { class: 'soft', style: 'font-size:18px;margin:4px 0 20px' }, profile.place),
       html('p', { class: 'verdict' }, verdict(middle, summary.flow, live.issued)), facts,
       live.flow_age > 2 ? html('p', { class: 'note', style: 'margin-top:18px' }, `The gauge has not reported flow for ${live.flow_age} days, often because of ice. The prediction runs on weather alone since then, so its range is wider.`) : null),
-    html('div', { style: 'display:grid;gap:10px;justify-items:start' }, locator, html('div', { class: 'row noprint' }, star, copy, html('button', { class: 'btn', type: 'button', onclick: () => download(river, plain, chances) }, 'Download')))),
-    weekTable(river, plain, chances, floods),
+    html('div', { style: 'display:grid;gap:10px;justify-items:start' }, locator, html('div', { class: 'row noprint' }, star, copy, html('button', { class: 'btn', type: 'button', onclick: () => download(river, plain, chances, flood) }, 'Download')))),
+    weekTable(river, plain, chances, flood),
+    floodPanel(river, plain, flood, summary, checked),
     chartPanel(river, plain),
-    html('div', { class: 'two' }, whatIf(river, plain, chances), html('div', { style: 'display:grid;gap:18px;align-content:start' }, sourcesPanel(river), aboutPanel(profile))),
+    html('div', { class: 'two' }, whatIf(river, plain, flood), html('div', { style: 'display:grid;gap:18px;align-content:start' }, sourcesPanel(river), aboutPanel(profile))),
     replayPanel(profile), trackPanel(profile)));
 }
 
@@ -295,19 +296,39 @@ function boxOf(profile) {
 
 const sky = d => d.snow + d.liquid <= 0.2 ? 'Dry' : d.snow > d.liquid ? (d.snow > 1 ? 'Snow' : 'Light snow') : d.liquid > 15 ? 'Heavy rain' : d.liquid > 1 ? 'Rain' : 'Light rain';
 
-function weekTable(river, plain, chances, floods) {
+function weekTable(river, plain, chances, flood) {
   const { live, coming } = river;
   return html('section', {}, html('h2', {}, 'The next seven days'), html('div', { class: 'tablewrap' }, html('table', {},
     html('thead', {}, html('tr', {}, html('th', {}, 'Day'), html('th', { class: 'r' }, `Predicted flow, ${flowUnit()}`), html('th', { class: 'r' }, '9 in 10 chance it is between'),
-      html('th', { class: 'r' }, 'High-water chance'), floods ? html('th', { class: 'r hide-s' }, 'Minor-flood chance') : null, html('th', { class: 'hide-s' }, 'Weather'))),
+      html('th', { class: 'r' }, 'Flood chance'), html('th', { class: 'r hide-s' }, 'High-water chance'), html('th', { class: 'hide-s' }, 'Weather'))),
     html('tbody', {}, plain.flow.map((q, i) => {
       const date = addDays(live.issued, i + 1), [rain, hot, cold] = coming[i];
       return html('tr', {}, html('td', {}, html('strong', {}, i === 0 ? 'Today' : dayName(date)), html('span', { class: 'soft small', style: 'white-space:nowrap' }, ` ${dayLabel(date)}`)),
         html('td', { class: 'r num' }, html('strong', { style: 'font-size:18px' }, flowText(q[MIDDLE], true))), html('td', { class: 'r num' }, `${flowText(q[1], true)} to ${flowText(q[7], true)}`),
-        html('td', { class: 'r num' }, percent(chances[i])), floods ? html('td', { class: 'r num hide-s' }, percent(floods[i])) : null,
+        html('td', { class: 'r num' }, percent(flood.days[i])), html('td', { class: 'r num hide-s' }, percent(chances[i])),
         html('td', { class: 'hide-s' }, `${sky(plain.days[i])}${rain > 0.2 ? `, ${rainText(rain)}` : ''}, ${tempText(cold)} to ${tempText(hot)}`));
-    })))), html('p', { class: 'soft small', style: 'margin-top:10px' }, `High water here means ${flowText(river.profile.high)} or more, which this river reaches about once every two years.`,
-      river.profile.levels.minor ? ` The National Weather Service calls it a minor flood at ${flowText(river.profile.levels.minor)}.` : ''));
+    })))), html('p', { class: 'soft small', style: 'margin-top:10px' }, `High water means a day averaging ${flowText(river.profile.high)} or more, which this river reaches about once every two years.`));
+}
+
+// ---- flooding -----------------------------------------------------------------------------------
+
+const ODDS = [[0.03, 'Very unlikely'], [0.1, 'Unlikely'], [0.3, 'Possible'], [0.6, 'A real chance'], [0.9, 'Likely'], [2, 'Very likely']];
+const oddsName = p => ODDS.find(([upto]) => p < upto)[1];
+
+function floodPanel(river, plain, flood, summary, checked) {
+  const { profile, live } = river, { level, official } = profile.overflow, now = live.now?.flow ?? summary.flow;
+  const over = now != null && now >= level, day = i => i === 0 ? 'Today' : dayName(addDays(live.issued, i + 1));
+  const record = checked.periods.test.week, [, happened, cases] = record.reliability.reduce((best, row) => Math.abs(row[0] - flood.week) < Math.abs(best[0] - flood.week) ? row : best);
+  const words = over ? 'The river is over its flood level now.' : `${oddsName(flood.week)}: a ${percent(flood.week)} chance that it floods this week.`;
+  const share = now == null ? null : now / level;
+  return html('section', { class: 'panel' }, html('h2', {}, 'Will it flood?'), html('p', { class: 'answer', style: 'min-height:0' }, words),
+    html('div', { class: 'odds', role: 'list', 'aria-label': 'Flood chance by day' }, flood.days.map((p, i) => html('div', { role: 'listitem' }, html('b', { class: 'num' }, p < 0.01 ? '<1%' : p > 0.99 && p < 1 ? '>99%' : percent(p)),
+      html('i', { 'aria-hidden': 'true' }, html('s', { style: `height:${Math.max(2, p * 100)}%` })), html('span', { class: 'soft small' }, day(i))))),
+    html('p', { style: 'margin-top:14px' }, `${official ? 'The National Weather Service counts it as a flood' : 'It is likely to leave its banks'} at about ${flowText(level)}.`,
+      share == null ? '' : over ? '' : ` The river is now at ${share < 0.01 ? 'under 1%' : `${Math.round(share * 100)}%`} of that.`),
+    html('p', { class: 'soft small', style: 'margin-top:8px' }, official ? '' : 'There is no official flood level for this river. This one is an estimate: the peak it reaches about every second year. ',
+      `The chance is for the highest moment of the day, not the day’s average. ${flood.week === 1 ? 'The gauge has already read that much, so that day is certain. ' : `Tested on ${record.cases.toLocaleString('en-US')} past weeks: when the chance was close to this one, a flood followed ${percent(happened)} of the time (${cases.toLocaleString('en-US')} weeks, with the weather known; real weather forecasts make it less sure). `}For official warnings see `,
+      html('a', { href: 'https://water.noaa.gov/', rel: 'noopener', target: '_blank' }, 'water.noaa.gov'), '.'));
 }
 
 const LEVELS = { action: 'Action level', minor: 'Minor flood', moderate: 'Moderate flood', major: 'Major flood' };
@@ -320,7 +341,7 @@ function chartOptions(river, back) {
     const place = Math.max(0, Math.min(52, (day - 3) / 7)), a = Math.floor(place), b = Math.min(52, a + 1), mix = k => profile.usual[a][k] + (profile.usual[b][k] - profile.usual[a][k]) * (place - a);
     return { low: mix(2), high: mix(4) };
   });
-  const levels = Object.keys(profile.levels).length ? Object.entries(profile.levels).map(([k, flow]) => ({ name: LEVELS[k], flow })) : [{ name: 'High water', flow: profile.high }];
+  const levels = Object.keys(profile.levels).length ? Object.entries(profile.levels).map(([k, flow]) => ({ name: LEVELS[k], flow })) : [{ name: 'Overflow level, estimated', flow: profile.overflow.level }];
   return { first, flow: live.flow.slice(from), rain: all.map(d => d.liquid + d.snow), snow: all.map(d => d.snow), at: back - 1, usual, levels,
     unit: flowUnit(), format: flowText, rainText, label: `River flow at ${fullName(profile)}: the last ${back} days and the next seven` };
 }
@@ -357,7 +378,7 @@ function officialDaily(live) {
 
 // ---- what if ------------------------------------------------------------------------------------
 
-function whatIf(river, plain, chances) {
+function whatIf(river, plain, flood) {
   const { live, profile } = river, neutral = { rain: 100, warm: 0, storm: 0, day: 2 }, set = { ...neutral };
   const box = html('div', { class: 'chart' }), answer = html('p', { class: 'answer', role: 'status' });
   const day = i => i === 0 ? 'today' : i === 1 ? 'tomorrow' : dayName(addDays(live.issued, i + 1), 'long');
@@ -381,9 +402,9 @@ function whatIf(river, plain, chances) {
       ...(changed ? [{ name: 'With your changes', values: at(other, MIDDLE), from: 10, anchor, colour: 'var(--orange)', width: 3 }] : [])],
       bands: changed ? [{ name: 'Range with your changes', low: at(other, 1), high: at(other, 7), from: 10, anchor, colour: 'var(--orange)', opacity: 0.18 }] : [] });
     const top = a => Math.max(...at(a, MIDDLE)), when = a => at(a, MIDDLE).indexOf(top(a));
-    const odds = Math.max(...river.chance(other.z, profile.high));
+    const odds = river.flood(other.z).week;
     answer.textContent = changed
-      ? `The river would peak near ${flowText(top(other))} ${when(other) < 2 ? '' : 'on '}${day(when(other))}, not ${flowText(top(plain))}. The chance of high water would be ${percent(odds)} instead of ${percent(Math.max(...chances))}.`
+      ? `The river would peak near ${flowText(top(other))} ${when(other) < 2 ? '' : 'on '}${day(when(other))}, not ${flowText(top(plain))}. ${odds === 1 ? 'It is over its flood level already.' : `The chance of flooding would be ${percent(odds)} instead of ${percent(flood.week)}.`}`
       : `As forecast, the river peaks near ${flowText(top(plain))} ${when(plain) < 2 ? '' : 'on '}${day(when(plain))}. Change the weather to see what it would do instead.`;
   };
   queueMicrotask(paint);
@@ -463,9 +484,9 @@ function aboutPanel(p) {
     html('p', { style: 'margin-top:18px' }, html('a', { href: `https://waterdata.usgs.gov/monitoring-location/USGS-${p.id}/` }, `USGS gauge ${p.id}`), p.nws_id ? [' · ', html('a', { href: `https://water.noaa.gov/gauges/${p.nws_id.toLowerCase()}` }, 'Official NWS page')] : null));
 }
 
-function download(river, plain, chances) {
-  const rows = [['date', 'predicted_cfs', 'low_5pct_cfs', 'high_95pct_cfs', 'high_water_chance', 'rain_mm', 'tmax_c', 'tmin_c'],
-    ...plain.flow.map((q, i) => [addDays(river.live.issued, i + 1), q[MIDDLE].toFixed(2), q[1].toFixed(2), q[7].toFixed(2), chances[i].toFixed(4), ...river.coming[i]])];
+function download(river, plain, chances, flood) {
+  const rows = [['date', 'predicted_cfs', 'low_5pct_cfs', 'high_95pct_cfs', 'flood_chance', 'high_water_chance', 'rain_mm', 'tmax_c', 'tmin_c'],
+    ...plain.flow.map((q, i) => [addDays(river.live.issued, i + 1), q[MIDDLE].toFixed(2), q[1].toFixed(2), q[7].toFixed(2), flood.days[i].toFixed(4), chances[i].toFixed(4), ...river.coming[i]])];
   const url = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n') + '\n'], { type: 'text/csv' }));
   html('a', { href: url, download: `streamflow-${river.profile.id}-${river.live.issued}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);

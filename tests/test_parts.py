@@ -9,9 +9,9 @@ import pandas as pd
 import pytest
 from shapely.geometry import box
 
-from streamflow import features, infer
+from streamflow import features, forecast, infer
 from streamflow.names import split_name
-from streamflow.sources import gridmet, nws, openmeteo, usgs
+from streamflow.sources import gridmet, http, nws, openmeteo, usgs
 
 RECORDED = Path(__file__).parent / "recorded"
 
@@ -147,3 +147,43 @@ def test_archived_hours_become_days():
     days = openmeteo.archived_days(hourly)
     assert days.shape == (2, 8, 3)
     assert days[0, 3].tolist() == [12.0, 26.0, 3.0]  # half a millimetre an hour; high and low of the first day
+
+
+def test_flood_chance_counts_the_peak_of_the_day_and_the_whole_week():
+    z = np.sort(np.random.default_rng(1).normal(0, 1, (4, 7, 9)), axis=2)
+    river, scale = {"level": 60.0, "ratios": [1.0] * 5}, (0.1, 1.0, 1.0)
+    calm = infer.flood_daily(z, river, scale, 10.0)
+    flashy = infer.flood_daily(z, {**river, "ratios": [1.5, 2, 2.5, 3, 4]}, scale, 10.0)
+    assert (flashy > calm).all(), "a river that peaks far above its daily average floods more easily"
+    day, week = infer.flood_tuned(calm, {"day": [0, 1], "week": [0, 0, 1]})
+    assert day == pytest.approx(calm, abs=2e-6) and week == pytest.approx(1 - np.prod(1 - calm, 1), abs=2e-6)
+    _, floor = infer.flood_tuned(calm, {"day": [0, 1], "week": [-9, 1, 0]})
+    assert (floor >= calm.max(1) - 1e-12).all()
+
+
+def test_highest_reading_of_each_local_day(monkeypatch):
+    times = pd.date_range("2020-01-01 05:00", periods=192, freq="15min", tz="UTC")
+    table = pd.DataFrame({"monitoring_location_id": "USGS-1", "time": times.astype(str), "value": np.arange(192.0)})
+    table.loc[3, "time"] = "2020-01-01 05:45:00.026038+00:00"  # some gauges report fractions of a second
+    monkeypatch.setattr(usgs, "get", lambda *a, **k: type("Reply", (), {"content": table.to_csv(index=False).encode()}))
+    first, second = pd.Timestamp("2020-01-01"), pd.Timestamp("2020-01-02")
+    both, late, other = usgs.highest_by_day([("1", first, second, -5), ("1", second, second, -5), ("2", first, second, -5)])
+    assert both.tolist() == [95, 191] and late.tolist() == [191] and other.empty
+
+
+def test_a_used_up_hourly_limit_is_not_hammered(monkeypatch):
+    calls = []
+    reply = type("Reply", (), {"ok": False, "status_code": 429, "headers": {"Retry-After": "1037"}})
+    session = type("Session", (), {"request": lambda self, *a, **k: calls.append(a) or reply})
+    monkeypatch.setattr(http, "_session", session)
+    with pytest.raises(http.SourceError) as caught:
+        http.get("https://example.test/")
+    assert len(calls) == 1 and caught.value.wait == 1037
+
+
+def test_a_river_already_over_its_level_is_certain():
+    issued, now = pd.Timestamp("2026-12-27"), {"flow": 130.0, "time": "2026-12-28T19:45:00+00:00"}
+    assert forecast.flooding_since(now, 121, issued, -78) == 0
+    assert forecast.flooding_since({**now, "time": "2026-12-29T03:00:00+00:00"}, 121, issued, -78) == 0  # still the 28th there
+    assert forecast.flooding_since(now, 131, issued, -78) is None and forecast.flooding_since(None, 1, issued, -78) is None
+    assert forecast.flooding_since({**now, "time": "2026-12-28T02:00:00+00:00"}, 121, issued, -78) is None  # before the forecast

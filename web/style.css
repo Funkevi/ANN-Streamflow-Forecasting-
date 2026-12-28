@@ -90,3 +90,5 @@ footer{border-top:1px solid var(--line);margin-top:24px;padding:26px max(4vw,16p
 @media(max-width:420px){.bar nav a{padding:9px 8px;font-size:15px}.bars div.line{grid-template-columns:36px minmax(0,1fr) 76px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.bar,.tools,.sliders,footer,.noprint{display:none!important}.panel{break-inside:avoid}}
+.odds{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:16px;max-width:620px;text-align:center}.odds div{display:grid;gap:6px}.odds b{font-size:16px}
+.odds i{display:flex;align-items:flex-end;height:76px;border-radius:7px;background:var(--wash);overflow:hidden}.odds s{display:block;width:100%;background:var(--danger)}

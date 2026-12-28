@@ -18,8 +18,22 @@ function chart(title, text, options, note) {
 
 const series = (report, names, key) => names.filter(n => report.methods[n]).map(n => ({ name: STYLE[n][0], colour: STYLE[n][1], strong: STYLE[n][2], values: report.methods[n][key] }));
 
+function floodSection(overflow) {
+  const { test, archive } = overflow.periods, count = n => n.toLocaleString('en-US');
+  const row = (name, p, s) => [name, count(s.cases), count(s.floods), share(s.mean_chance), share(s.happened), share(s.warnings_at['0.3'].caught), s.warnings_at['0.3'].false == null ? 'no warnings' : share(s.warnings_at['0.3'].false), s.skill.toFixed(2)];
+  const rows = [row(`Weather known, ${test.first_day.slice(0, 4)} to ${test.last_day.slice(0, 4)}`, test, test.week), row(`Real weather forecasts, ${archive.first_day.slice(0, 4)} to ${archive.last_day.slice(0, 4)}`, archive, archive.week)];
+  const bands = test.week.reliability;
+  return html('section', {}, html('h2', {}, 'Can you trust the flood chance?'),
+    html('p', { class: 'soft', style: 'margin-top:8px;max-width:75ch' }, `A flood is any moment in the next seven days at or above the river’s overflow level, checked against 15-minute gauge readings and yearly flood records. ${overflow.official_levels} rivers use the official level of the National Weather Service; for the other ${overflow.rivers - overflow.official_levels} it is estimated as the peak reached about every second year. Counted only when the river was not flooding yet.`),
+    html('div', { class: 'tablewrap' }, html('table', { style: 'max-width:900px' }, html('thead', {}, html('tr', {}, ['Test', 'Weeks', 'With a flood', 'Average chance given', 'Floods that came', 'Caught at 30%', 'False alarms at 30%', 'Skill'].map((t, i) => html('th', { class: i ? 'r' : '' }, t)))),
+      html('tbody', {}, rows.map(r => html('tr', {}, r.map((v, i) => html('td', { class: i ? 'r num' : '' }, v))))))),
+    html('p', { class: 'soft small', style: 'margin-top:10px;max-width:75ch' }, 'Skill: 1 is perfect; 0 is no better than knowing how often each river floods.'),
+    html('div', { class: 'tablewrap' }, html('table', { style: 'max-width:560px' }, html('thead', {}, html('tr', {}, ['When it said about', 'a flood followed', 'Weeks'].map((t, i) => html('th', { class: i ? 'r' : '' }, t)))),
+      html('tbody', {}, bands.map(([said, was, n]) => html('tr', {}, html('td', { class: 'num' }, said < 0.01 ? 'under 1%' : share(said)), html('td', { class: 'r num' }, was < 0.01 ? 'under 1%' : share(was)), html('td', { class: 'r num' }, count(n))))))));
+}
+
 export async function accuracyPage(main) {
-  const [test, archive, unseen] = await Promise.all(['test', 'archive', 'unseen'].map(n => load(`data/${n}.json`)));
+  const [test, archive, unseen, overflow] = await Promise.all(['test', 'archive', 'unseen', 'overflow'].map(n => load(`data/${n}.json`)));
   const all = ['forecaster', 'regression', 'original_lstm', 'original_ann', 'persistence'], real = ['forecaster', 'perfect_weather', 'regression', 'original_lstm', 'persistence'], live = archive.methods.forecaster;
   const count = n => n.toLocaleString('en-US'), axis = (report, names) => { const high = Math.ceil(Math.max(...names.flatMap(n => report.methods[n].relative_error_median)) * 5) / 5; return { low: 0, high, count: Math.round(high * 5) }; };
   const figure = (value, text) => html('div', {}, html('b', {}, value), text);
@@ -43,11 +57,12 @@ export async function accuracyPage(main) {
       chart('Are the ranges honest?', 'If the model says 90%, it should be right 90% of the time. The closer to the gray line, the more honest.',
         { x: archive.calibration.levels.map(v => `${Math.round(v * 100)}%`), xTitle: 'What the model says', low: 0, high: 1, count: 5, format: v => share(v), side: 20, diagonal: archive.calibration.levels, label: 'Stated against actual frequency',
           series: [{ name: '1 day ahead', colour: 'var(--blue)', dots: true, values: archive.calibration.share_below[0] }, { name: '7 days ahead', colour: 'var(--orange)', dots: true, values: archive.calibration.share_below[6] }] })),
+    floodSection(overflow),
     html('section', {}, html('h2', {}, 'Does it warn of high water?'), html('p', { class: 'soft', style: 'margin-top:8px;max-width:75ch' }, 'High water is the level a river reaches about once every two years. Counted only when the river was still below it on the day of the forecast. The model warns when it sees at least a 30% chance. “False alarms” is the share of warnings that were not followed by high water that day. With measured weather; real weather forecasts make it harder.'),
       html('div', { class: 'tablewrap' }, html('table', { style: 'max-width:820px' }, html('thead', {}, html('tr', {}, ['Days ahead', 'Events', 'This model caught', 'false alarms', 'Regression caught', 'false alarms', 'Original LSTM caught', 'false alarms'].map((t, i) => html('th', { class: i ? 'r' : '' }, t)))),
         html('tbody', {}, DAYS.map((d, i) => html('tr', {}, html('td', {}, d), ...[count(alarmRow('forecaster_30')[i].events), ...['forecaster_30', 'regression', 'original_lstm'].flatMap(m => [share(alarmRow(m)[i].detected), share(alarmRow(m)[i].false_alarms)])].map(v => html('td', { class: 'r num' }, v)))))))),
     html('section', { class: 'prose' }, html('h2', {}, 'What it cannot do'), html('ul', {},
-      html('li', {}, 'It predicts the average flow of each day. A flash flood that comes and goes within hours can peak far above that.'),
+      html('li', {}, 'It predicts the average flow of each day. The flood chance allows for how far this river’s peaks usually rise above that average, but a flash flood can still outdo it.'),
       html('li', {}, 'Beyond about three days it is only as good as the weather forecast, and heavy rain is hard to place that far ahead.'),
       html('li', {}, 'Dry-country creeks that flow only after storms are the hardest to forecast.'),
       html('li', {}, 'It does not know about dam operations, ice jams or burned catchments.'),

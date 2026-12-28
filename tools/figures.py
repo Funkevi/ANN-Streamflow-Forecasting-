@@ -129,6 +129,30 @@ def high_water(test: dict) -> None:
     figure.savefig(OUT / "high_water.png", bbox_inches="tight")
 
 
+def flood_chance(overflow: dict) -> None:
+    figure, ax = plt.subplots(figsize=(7.2, 4.9))
+    ax.plot([0, 1], [0, 1], color=GRAY, lw=1.5, ls=(0, (4, 4)))
+    ax.text(0.64, 0.70, "perfect", color=SOFT, rotation=31, ha="center", va="center")
+    week = overflow["periods"]["test"]["week"]
+    said, was, cases = np.array(week["reliability"]).T
+    ax.plot(said, was, color=BLUE, lw=3, marker="o", ms=8, mec="white", mew=1.5)
+    for x, y, n in zip(said, was, cases):
+        if x > 0.12:
+            ax.annotate(f"{n:,.0f} weeks", (x, y), (8, -14) if x < 0.9 else (-2, -18), textcoords="offset points", color=SOFT, fontsize=9)
+    ax.set_title("When it says a flood is likely, does one come?")
+    ax.set_xlabel("Chance of flooding this week, as forecast")
+    ax.set_ylabel("Weeks in which it did flood")
+    ax.set_xlim(0, 1.08)
+    ax.set_ylim(0, 1)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    figure.tight_layout(rect=(0, 0.06, 1, 1))
+    test = overflow["periods"]["test"]
+    figure.text(0.015, 0.015, f"{week['cases']:,} weeks on {overflow['rivers']} rivers, {test['first_day'][:4]} to {test['last_day'][:4]}, {week['floods']:,} with a flood. Measured weather.",
+                color=SOFT, fontsize=9.5)
+    figure.savefig(OUT / "flood_chance.png", bbox_inches="tight")
+
+
 def main() -> None:
     setup()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -136,6 +160,7 @@ def main() -> None:
     accuracy(test)
     real_forecasts(archive)
     high_water(test)
+    flood_chance(json.loads((ROOT / "results" / "overflow.json").read_text()))
     print("wrote", *(p.name for p in sorted(OUT.glob("*.png"))))
 
 

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .features import to_z
 from .paths import MODEL, WEB
 
 FILE = MODEL / "forecaster.npz"
@@ -91,23 +92,43 @@ def past_inputs(inputs: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, float]:
     return np.c_[inputs, filled, known.astype(float)].astype(np.float32), anchor
 
 
-def chance_above(z: np.ndarray, level: float) -> np.ndarray:
+def chance_above(z: np.ndarray, level) -> np.ndarray:
     """Probability that flow exceeds a level, from the quantiles (last axis).
 
     Between quantiles the odds are interpolated; beyond the 1% and 99% quantiles the
     tail fades exponentially at the rate set by the outermost pair.
     """
     z = np.asarray(z, float)
-    flat = z.reshape(-1, z.shape[-1])
-    out = np.empty(len(flat))
-    for i, q in enumerate(flat):
-        if level >= q[-1]:
-            out[i] = 0.01 * np.exp(-(level - q[-1]) / max(q[-1] - q[-2], 1e-6) * np.log(5))
-        elif level <= q[0]:
-            out[i] = 1 - 0.01 * np.exp(-(q[0] - level) / max(q[1] - q[0], 1e-6) * np.log(5))
-        else:
-            out[i] = 1 - np.interp(level, q, QUANTILES)
-    return out.reshape(z.shape[:-1])
+    level = np.broadcast_to(np.asarray(level, float), z.shape[:-1])
+    levels = np.array(QUANTILES)
+    k = np.clip((z < level[..., None]).sum(-1) - 1, 0, len(levels) - 2)
+    low, high = (np.take_along_axis(z, at[..., None], -1)[..., 0] for at in (k, k + 1))
+    inside = 1 - (levels[k] + (levels[k + 1] - levels[k]) * (level - low) / np.maximum(high - low, 1e-12))
+    fade = np.log(5)
+    above = 0.01 * np.exp(-np.maximum(level - z[..., -1], 0) / np.maximum(z[..., -1] - z[..., -2], 1e-6) * fade)
+    below = 1 - 0.01 * np.exp(-np.maximum(z[..., 0] - level, 0) / np.maximum(z[..., 1] - z[..., 0], 1e-6) * fade)
+    return np.where(level >= z[..., -1], above, np.where(level <= z[..., 0], below, inside))
+
+
+def logit(p):
+    p = np.clip(p, 1e-6, 1 - 1e-6)
+    return np.log(p / (1 - p))
+
+
+def flood_daily(z: np.ndarray, river: dict, scale, cfs: float) -> np.ndarray:
+    """Untuned chance, see overflow.py, that each day's peak passes the level: the average over the river's ratios."""
+    levels = [float(to_z(river["level"] / ratio / cfs, scale)) for ratio in river["ratios"]]
+    return np.mean([chance_above(z, level) for level in levels], axis=0)
+
+
+def flood_tuned(raw: np.ndarray, tune: dict) -> tuple[np.ndarray, np.ndarray]:
+    """(chance per day, chance at any time in the week). Raw chances have the seven days last."""
+    squash = lambda x: 1 / (1 + np.exp(-x))  # noqa: E731
+    a, b = tune["day"]
+    day = squash(a + b * logit(raw))
+    a, b, c = tune["week"]
+    week = squash(a + b * logit(raw.max(-1)) + c * logit(1 - np.prod(1 - raw, -1)))
+    return day, np.maximum(week, day.max(-1))  # a week is never safer than its worst day
 
 
 NAMES = {

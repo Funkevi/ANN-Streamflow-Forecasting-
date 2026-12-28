@@ -13,7 +13,7 @@
 ![Map of the United States with an arrow on each river showing whether it will rise or fall this week](docs/img/map.png)
 
 Streamflow reads the latest river gauges, the measured weather and the weather forecast, and gives **a number for each of the
-next seven days** on every river, with a range and the chance of high water. It runs on your own computer. There is no account,
+next seven days** on every river, with a range and the chance that the river floods. It runs on your own computer. There is no account,
 no API key and no paid service.
 
 | | |
@@ -50,19 +50,20 @@ In the terminal:
 
 ```bash
 python -m streamflow forecast          # fetch new data and forecast every river
-python -m streamflow river 01013500    # print one river
+python -m streamflow river 02051500    # print one river
 ```
 
 ```text
-Fish River near Fort Kent, Maine  (USGS 01013500)
-day          flow, ft3/s         9 in 10 range    chance of high water
-Mon 28 Dec         4,579        3,544 to 6,084                      0%
-Tue 29 Dec         4,516        3,277 to 6,356                      1%
-Wed 30 Dec         4,326        3,086 to 6,374                      1%
-Thu 31 Dec         3,999        2,799 to 6,163                      1%
-Fri 01 Jan         3,569        2,472 to 5,671                      1%
-Sat 02 Jan         3,146        2,164 to 5,063                      0%
-Sun 03 Jan         2,735        1,891 to 4,462                      0%
+Meherrin River near Lawrenceville, Virginia  (USGS 02051500)
+day          flow, ft3/s         9 in 10 range    chance of flooding
+Mon 28 Dec         3,651          728 to 9,277                  100%
+Tue 29 Dec         4,729       1,277 to 12,360                   49%
+Wed 30 Dec         2,759          864 to 7,299                   17%
+Thu 31 Dec         1,163          514 to 2,845                    2%
+Fri 01 Jan           671          405 to 1,351                    0%
+Sat 02 Jan           510            341 to 959                    0%
+Sun 03 Jan           432            300 to 793                    0%
+Chance of flooding at any time this week: 100%
 ```
 
 ## Proof
@@ -136,6 +137,27 @@ The network was trained again with 20 of the rivers left out, then asked to fore
 It needs a record of the river's flow to start from, but no training on it. Its ranges are too narrow there: the 90% range held
 88% of days at one day ahead and 82% at seven.
 
+### It gives the chance of a flood
+
+![How often a flood came, against the chance the model gave](docs/img/flood_chance.png)
+
+Each river gets a chance of flooding for every day and for the whole week. A flood is any moment at or above the river's overflow level.
+That is the National Weather Service's minor-flood flow on 48 rivers. The other 72 have none, so it is **estimated** as the peak the
+river reaches about every second year, and the app says so.
+
+A day's peak can stand far above its average, so the chance allows for how much higher each river's own past floods peaked. It was
+tuned on 2010 to 2014 and checked against 15-minute gauge readings and yearly flood records, only when the river was not already flooding.
+
+| Tested with | Weeks | With a flood | Caught at a 30% chance | False warnings | Skill |
+|---|---:|---:|---:|---:|---:|
+| Measured weather, 2014 to 2024, 120 rivers | 215,291 | 3,316 | 72% | 43% | 0.49 |
+| Same, had it used the day's average flow | 215,291 | 3,316 | 48% | 21% | 0.43 |
+| **Real weather forecasts, 2025 to 2026, 26 rivers** | 9,199 | 65 | **22%** | **53%** | **0.11** |
+
+Skill is 1 for perfect and 0 for knowing only how often each river floods. **Expect the last row from the live app:** it misses most
+floods at the 30% mark, because the rain forecast is often wrong about where and how hard it rains. On rivers with an official level it had no skill there, on 25 floods.
+The scores are in [`results/overflow.json`](results/overflow.json).
+
 ### It warns of high water
 
 ![Share of high-water days caught by each method](docs/img/high_water.png)
@@ -207,7 +229,8 @@ The numbers are in [`results/choices.json`](results/choices.json). How long to p
 ## Limits
 
 - **This is not an official flood warning.** In the United States follow the [National Weather Service](https://water.noaa.gov/).
-- It predicts each day's average flow. A flash flood that comes and goes within hours can peak far above that.
+- It predicts each day's average flow. The flood chance allows for the higher peak within a day, but with real weather forecasts it still misses most floods.
+- On 72 rivers the overflow level is an estimate, not a surveyed bank height.
 - Beyond about three days it is only as good as the weather forecast: the typical error is 13% at one day and 40% at seven.
 - Dry-country creeks that flow only after storms are the hardest. The lowest score is Prairie Dog Creek in Kansas, NSE 0.02 three days ahead.
 - It does not know about dam operations, ice jams or burned land. The 120 rivers were chosen because people have altered them little.
@@ -228,10 +251,11 @@ python -m streamflow.train --seed 1 --hold-out
 python -m streamflow.adapt
 python -m streamflow.evaluate ann && python -m streamflow.evaluate lstm
 python -m streamflow.evaluate test && python -m streamflow.evaluate archive && python -m streamflow.evaluate unseen && python -m streamflow.evaluate choices
+python -m streamflow.overflow              # tune and score the flood chance
 python -m streamflow.profiles && python -m streamflow forecast --publish && python tools/figures.py
 ```
 
-Training took about an hour per network, two at a time, on a laptop without a graphics card. `python -m pytest` runs the 39 tests.
+Training took about an hour per network, two at a time, on a laptop without a graphics card. `python -m pytest` runs the 43 tests.
 
 ## Publish a live site
 

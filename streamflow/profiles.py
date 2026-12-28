@@ -2,7 +2,7 @@
 
     python -m streamflow.profiles
 
-Writes web/data/. Run after training and evaluation; the live forecast only reads it.
+Writes web/data/. Run after training, evaluation and streamflow.overflow; the live forecast only reads it.
 """
 
 from __future__ import annotations
@@ -159,6 +159,7 @@ def main() -> None:
     level = high_flow(data)
     scores = pd.read_csv(RESULTS / "test_rivers.csv", dtype={"gauge": str}).set_index("gauge")
     peaks = archive_peaks(data, archive)
+    overflow = json.loads((MODEL / "overflow.json").read_text())
     plans = {r: replays(data, r, peaks.get(r)) for r in range(len(table))}
     fill_replays(data, plans, archive)
     (OUT / "rivers").mkdir(parents=True, exist_ok=True)
@@ -190,6 +191,7 @@ def main() -> None:
             "forest": round(float(fact["frac_forest"]), 2), "snow_share": round(float(fact["frac_snow"]), 2),
             "rain_mm_year": round(float(fact["p_mean"]) * 365), "nws_id": (record or {}).get("lid", ""),
             "levels": flows, "high": round(float(level[r] * to_cfs), 1),
+            "overflow": {**overflow["rivers"][gauge], "tuning": overflow["tuning"]},
             "record": round(float(np.nanmax(data.flow[r]) * to_cfs), 1),
             "record_day": str(data.days[int(np.nanargmax(data.flow[r]))].date()),
             "usual_levels": list(USUAL), "usual": usual_flows(data, r),
@@ -202,7 +204,7 @@ def main() -> None:
     shapes = state_shapes()
     (OUT / "map.json").write_text(json.dumps({"width": 975, "height": 610, "states": shapes}, separators=(",", ":")))
     (OUT / "gauges.json").write_text(json.dumps(listing, separators=(",", ":")))
-    for name in ("test", "archive", "unseen"):
+    for name in ("test", "archive", "unseen", "overflow"):
         (OUT / f"{name}.json").write_text((RESULTS / f"{name}.json").read_text())
     # What the live forecast needs to carry on from where the training data ends.
     windows = [gridmet.window(basin.outline(g, CACHE / "basin" / f"{g}.json")) for g in table.index]

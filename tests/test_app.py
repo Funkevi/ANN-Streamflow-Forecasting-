@@ -30,6 +30,9 @@ def test_every_river_has_its_files():
     for gauge in GAUGES:
         profile = read("data", "rivers", f"{gauge}.json")
         assert profile["replays"] and len(profile["usual"]) == 53 and profile["high"] > 0
+        over = profile["overflow"]
+        assert over["level"] > 0 and len(over["ratios"]) == 5 and min(over["ratios"]) >= 1
+        assert not over["official"] or over["level"] == pytest.approx(profile["levels"]["minor"], rel=1e-3)
     assert set(today["rivers"]) <= set(GAUGES)
 
 
@@ -38,6 +41,7 @@ def test_live_forecasts_make_sense():
         live = read("live", "rivers", f"{gauge}.json")
         q = np.array(live["q"])
         assert q.shape == (7, 9) and (np.diff(q, axis=1) >= 0).all() and (q >= 0).all()
+        assert len(live["flood_chance"]) == 7 and 0 <= max(live["flood_chance"]) <= live["flood_week"] + 1e-3 <= 1.001
         assert len(live["weather"]) == 127 and len(live["flow"]) == 120
 
 
@@ -51,18 +55,20 @@ import {{ Forecaster, River }} from {json.dumps((WEB / 'model.js').resolve().as_
 const web = {json.dumps(WEB.as_posix() + '/')}, read = p => JSON.parse(fs.readFileSync(web + p));
 const blob = fs.readFileSync(web + 'model/weights.bin');
 const model = new Forecaster(read('model/weights.json'), blob.buffer.slice(blob.byteOffset, blob.byteOffset + blob.length));
-let worst = 0, count = 0;
+let worst = 0, count = 0, odds = 0;
 for (const id of Object.keys(read('live/today.json').rivers)) {{
   const live = read(`live/rivers/${{id}}.json`), river = new River(model, read(`data/rivers/${{id}}.json`), live);
-  river.ask().flow.forEach((row, d) => row.forEach((v, k) => {{
+  const plain = river.ask(), flood = river.flood(plain.z);
+  [...flood.days, flood.week].forEach((p, i) => {{ odds = Math.max(odds, Math.abs(p - [...live.flood_chance, live.flood_week][i])); }});
+  plain.flow.forEach((row, d) => row.forEach((v, k) => {{
     const small = Math.max(1, live.q[d][4]) * 0.002;
     worst = Math.max(worst, Math.abs(v - live.q[d][k]) / (Math.abs(live.q[d][k]) + small)); count++; }}));
 }}
-console.log(JSON.stringify({{ worst, count }}));""", encoding="utf-8")
+console.log(JSON.stringify({{ worst, count, odds }}));""", encoding="utf-8")
     done = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=180)
     assert done.returncode == 0, done.stderr
     result = json.loads(done.stdout)
-    assert result["count"] >= 100 * 63 and result["worst"] < 0.01
+    assert result["count"] >= 100 * 63 and result["worst"] < 0.01 and result["odds"] < 0.01
 
 
 @pytest.fixture

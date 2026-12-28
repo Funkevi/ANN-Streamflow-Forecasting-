@@ -137,6 +137,15 @@ def readings_now(gauges: list[str]) -> dict[str, dict]:
     return out
 
 
+def flooding_since(now: dict | None, level: float, issued: pd.Timestamp, lon: float) -> int | None:
+    """Which forecast day (0 to 6) the latest reading falls in, if the river stands at its flood level."""
+    if not now or now["flow"] < level:
+        return None
+    local = pd.Timestamp(now["time"]).tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=round(lon / 15))
+    day = (local.normalize() - issued).days - 1
+    return day if 0 <= day < infer.HORIZON else None
+
+
 def neat(values, digits: int = 4) -> list:
     return [None if not np.isfinite(v) else float(f"{v:.{digits}g}") for v in np.asarray(values, float).ravel()]
 
@@ -222,12 +231,16 @@ def publish(out: Path, rows, z, state, span, now, official, missing) -> dict:
         rank = None if latest is None else float(np.interp(latest, profile["usual"][week], profile["usual_levels"],
                                                            left=0.02, right=0.98))
         high = chance(profile["high"])
-        floods = {name: neat(chance(level), 3) for name, level in profile["levels"].items()}
+        over = profile["overflow"]
+        flood, week_flood = infer.flood_tuned(infer.flood_daily(quantiles, over, fixed["scale"][i], to_cfs), over["tuning"])
+        flooded = flooding_since(now.get(gauge), over["level"], span[SHOWN - 1], profile["lon"])
+        if flooded is not None:  # it has already happened: no longer a chance
+            flood[flooded] = week_flood = 1.0
         detail = {
             "id": gauge, "generated": stamp, "first": str(span[0].date()), "issued": str(span[SHOWN - 1].date()),
             "flow": neat(row["flow"]), "pack": round(row["pack"], 3), "wet": round(row["wet"], 4),
             "weather": [[round(float(v), 2) for v in line] for line in row["weather"].to_numpy()],
-            "q": [neat(line) for line in cfs], "high_chance": neat(high, 3), "flood_chance": floods,
+            "q": [neat(line) for line in cfs], "high_chance": neat(high, 3), "flood_chance": neat(flood, 3), "flood_week": neat(week_flood, 3)[0], "flooded": flooded,
             "now": now.get(gauge), "official": official.get(gauge, []), "flow_age": age,
         }
         (out / "rivers" / f"{gauge}.json").write_text(json.dumps(detail, separators=(",", ":")))
@@ -235,7 +248,7 @@ def publish(out: Path, rows, z, state, span, now, official, missing) -> dict:
             "flow": latest, "age": age, "rank": None if rank is None else round(rank, 3), "now": now.get(gauge),
             "middle": neat(cfs[:, infer.MIDDLE]), "low": neat(cfs[:, 1]), "top": neat(cfs[:, 7]),
             "recent": neat(row["flow"][-21:]), "high_chance": round(float(high.max()), 3),
-            "flood_chance": round(float(max(floods.get("minor", [0]))), 3) if "minor" in floods else None,
+            "flood_chance": round(float(week_flood), 3),
         }
     report = {"generated": stamp, "issued": str(span[SHOWN - 1].date()), "measured_to": str(state.days[-1].date()),
               "missing": missing, "rivers": summary}

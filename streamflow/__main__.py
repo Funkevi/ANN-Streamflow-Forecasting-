@@ -17,10 +17,11 @@ def show(gauge: str) -> None:
     import pandas as pd
 
     print(f"{river['river']} {river['place']}  (USGS {gauge})")
-    print(f"{'day':10s}{'flow, ft3/s':>14s}{'9 in 10 range':>22s}{'chance of high water':>24s}")
+    print(f"{'day':10s}{'flow, ft3/s':>14s}{'9 in 10 range':>22s}{'chance of flooding':>22s}")
     for i, q in enumerate(live["q"]):
         day = pd.Timestamp(live["issued"]) + pd.Timedelta(days=i + 1)
-        print(f"{day:%a %d %b}{q[4]:>14,.0f}{f'{q[1]:,.0f} to {q[7]:,.0f}':>22s}{live['high_chance'][i]:>24.0%}")
+        print(f"{day:%a %d %b}{q[4]:>14,.0f}{f'{q[1]:,.0f} to {q[7]:,.0f}':>22s}{live['flood_chance'][i]:>22.0%}")
+    print(f"Chance of flooding at any time this week: {live['flood_week']:.0%}")
 
 
 def main() -> None:

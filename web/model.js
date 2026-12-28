@@ -132,6 +132,9 @@ export function chanceAbove(q, level) {
   return 1 - (QUANTILES[k] + (QUANTILES[k + 1] - QUANTILES[k]) * (level - q[k]) / (q[k + 1] - q[k]));
 }
 
+const logit = p => { p = Math.max(1e-6, Math.min(1 - 1e-6, p)); return Math.log(p / (1 - p)); };
+const squash = x => 1 / (1 + Math.exp(-x));
+
 // One river ready for questions: what happens under this weather instead?
 export class River {
   constructor(model, profile, live) {
@@ -156,6 +159,18 @@ export class River {
   chance(z, level) {
     const { scale, cfs } = this.profile.model;
     return z.map(row => chanceAbove(row, toZ(level / cfs, scale)));
+  }
+
+  // Chance that the river passes its overflow level: each day's peak, and at any time in the week.
+  // The same sums as flood_daily and flood_tuned in streamflow/infer.py.
+  flood(z) {
+    const { level, ratios, tuning } = this.profile.overflow;
+    const each = ratios.map(ratio => this.chance(z, level / ratio));
+    const raw = z.map((_, d) => each.reduce((sum, chances) => sum + chances[d], 0) / ratios.length);
+    const days = raw.map(p => squash(tuning.day[0] + tuning.day[1] * logit(p)));
+    const [a, b, c] = tuning.week, any = 1 - raw.reduce((dry, p) => dry * (1 - p), 1);
+    if (this.live.flooded != null) days[this.live.flooded] = 1;  // the gauge already read it
+    return { days, week: Math.max(squash(a + b * logit(Math.max(...raw)) + c * logit(any)), ...days) };
   }
 
   // Split each day's likely flow into the river as it stands, melting snow, and new rain.
