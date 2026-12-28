@@ -94,6 +94,7 @@ def test_server(server):
 
 
 def test_the_newest_forecast_is_served(server, tmp_path, monkeypatch):
+    monkeypatch.setattr(paths, "LIVE", tmp_path / "none yet")  # this computer may have a newer one
     shipped = ask(server + "/live/today.json")[2]
     assert json.loads(shipped) == read("live", "today.json")
     (tmp_path / "today.json").write_text('{"generated": "2999-01-01T00:00:00+00:00"}')
