@@ -36,5 +36,43 @@ To replicate the comparative analysis from the reference study by developing and
 
 ---
 
+## 📊 Results
 
+Both models were scored on 701 days (31 January 2008 to 31 December 2009) that they never saw in training. The river is the Fish River near Fort Kent, Maine (USGS gauge 01013500). Errors are RMSE in cubic feet per second; lower is better.
 
+| Forecast | All days | Normal days | Peak days (top 10%) |
+|---|---|---|---|
+| **LSTM** | **263.53** | 139.74 | **715.82** |
+| **ANN** | 280.87 | **112.01** | 817.04 |
+| Same as yesterday (no model) | 331.09 | 124.53 | 971.96 |
+
+The LSTM is best overall and on floods, and the ANN is best on normal days. Both still miss sudden jumps: on the biggest flood, 30 April 2008, the LSTM forecast 12,922 and the river reached 17,900.
+
+---
+
+## 💻 Windows App
+
+**Download:** [streamflow.exe](https://github.com/Funkevi/ANN-Streamflow-Forecasting-/releases/latest) (24 MB). Double-click it; there is nothing to install, and Python and TensorFlow are not needed.
+
+![The Windows app comparing both models with the measured river flow](results/plots/windows_app.png)
+
+Pick any test day with the slider, the buttons or a click on the chart. The app shows the 30 days of rain and flow the models were given, both forecasts, and what the river really did.
+
+The exe runs the trained weights from `models/` with plain NumPy. Its self-test checks that all six scores match the notebook:
+
+```bash
+streamflow.exe --selftest                 # recompute the RMSE scores and compare them with the notebook
+streamflow.exe --forecast 2008-04-30      # print one day's forecasts
+```
+
+The exe is not code-signed, so Windows SmartScreen may warn on first run. Choose **More info**, then **Run anyway**. It is a study project, not a flood-warning tool.
+
+**Build it yourself:**
+
+```bash
+pip install numpy pyinstaller pytest
+python -m pytest app                      # 5 tests
+pyinstaller app/streamflow.spec --distpath dist --workpath build
+```
+
+`app/export_model.py` packs the models, scaler and river record into `app/streamflow_data.npz`. Run it again only if you retrain.
