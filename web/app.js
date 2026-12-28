@@ -83,7 +83,9 @@ function tagFor(live) {
 
 async function homePage() {
   const [gauges, map, today] = await Promise.all([load('data/gauges.json'), load('data/map.json'), load('live/today.json')]);
-  const rivers = gauges.filter(g => today.rivers[g.id]).map(g => ({ ...g, live: today.rivers[g.id] }));
+  const rivers = withLive(gauges, today);
+  lastMade ??= today.generated;
+  notify(rivers);
   for (const r of rivers) r.story = story(r.live.middle, r.live.flow);
   const count = test => rivers.filter(test).length;
   const rising = count(r => r.story.kind === 'up'), high = count(r => r.live.rank >= 0.75), alarm = count(isAlarm);
@@ -117,7 +119,7 @@ async function homePage() {
       starred.length ? html('section', {}, html('h2', {}, 'Your rivers'), html('div', { class: 'cards' }, starred.map(card))) : null,
       html('section', {}, html('h2', {}, 'Rivers to watch this week'),
         worth.length ? html('div', { class: 'cards' }, worth.map(card)) : html('p', { class: 'soft' }, 'No river is set to rise much in the coming week.')),
-      allRivers(rivers)));
+      floodTable(rivers), alertPanel(rivers), allRivers(rivers)));
 }
 
 const isAlarm = r => r.live.flood_chance >= FLOOD;
@@ -202,6 +204,78 @@ function allRivers(rivers) {
     html('div', { class: 'tablewrap' }, html('table', {}, html('thead', {}, html('tr', {}, html('th', {}, 'River'), html('th', { class: 'r' }, `Now, ${flowUnit()}`),
       html('th', { class: 'r' }, 'Will peak at'), html('th', { class: 'r hide-s' }, 'In 7 days'), html('th', { class: 'r' }, 'Flood chance'), html('th', { class: 'hide-s' }, 'For the season'))), body)), more);
 }
+
+// ---- flood risk, day by day ----------------------------------------------------------------------
+
+function floodTable(rivers) {
+  const risky = rivers.filter(r => r.live.flood_chance >= 0.02).sort((a, b) => b.live.flood_chance - a.live.flood_chance);
+  if (!risky.length) return html('section', {}, html('h2', {}, 'Flood risk, day by day'), html('p', { class: 'soft', style: 'margin-top:8px' }, 'No river has more than a 2% chance of flooding this week.'));
+  const cell = p => html('td', { class: 'num heat', style: `--p:${Math.round(Math.min(1, Math.sqrt(p)) * 60)}%` }, p < 0.01 ? html('span', { class: 'soft' }, '<1%') : percent(p));
+  return html('section', {}, html('h2', {}, 'Flood risk, day by day'),
+    html('p', { class: 'soft', style: 'margin-top:8px;max-width:75ch' }, `The ${Math.min(10, risky.length)} rivers most likely to flood this week. With real weather forecasts the model misses many floods, so a low number is not an all-clear.`),
+    html('div', { class: 'tablewrap' }, html('table', {}, html('thead', {}, html('tr', {}, html('th', {}, 'River'), html('th', { class: 'r' }, 'This week'),
+      risky[0].live.flood_days.map((_, i) => html('th', { class: 'c' }, i === 0 ? 'Today' : dayName(addDays(todayIssued, i + 1)))))),
+      html('tbody', {}, risky.slice(0, 10).map(r => html('tr', {}, html('td', {}, html('a', { href: `#/river/${r.id}` }, r.river), html('div', { class: 'soft small' }, r.place)),
+        html('td', { class: 'r num' }, html('strong', {}, percent(r.live.flood_chance))), r.live.flood_days.map(cell)))))));
+}
+
+// ---- flood alerts, for as long as the app is open --------------------------------------------------
+
+const alerts = { on: false, cut: 0.2, all: false, ...memory.get('alerts', {}) };
+const inScope = r => r.live.flood_chance >= alerts.cut && (alerts.all || watched.has(r.id));
+
+function alertPanel(rivers) {
+  const box = html('section', { class: 'panel alerts' });
+  const change = values => { Object.assign(alerts, values); memory.set('alerts', alerts); memory.set('alerted', {}); paint(); notify(rivers); };
+  const choose = (label, value, options, use) => html('label', {}, label, html('select', { onchange: event => use(event.target.value) }, options.map(([v, t]) => html('option', { value: String(v), selected: String(v) === String(value) || null }, t))));
+  const paint = () => {
+    const found = rivers.filter(inScope).sort((a, b) => b.live.flood_chance - a.live.flood_chance);
+    const blocked = typeof Notification === 'undefined' || Notification.permission === 'denied';
+    const flip = html('button', { class: 'btn', type: 'button', 'aria-pressed': String(alerts.on), onclick: async () => {
+      if (!alerts.on && !blocked && Notification.permission === 'default') await Notification.requestPermission();
+      change({ on: !alerts.on });
+    } }, alerts.on ? 'Turn alerts off' : 'Turn alerts on');
+    box.replaceChildren(html('div', { class: 'row apart' }, html('h2', {}, 'Flood alerts'), flip),
+      ...(!alerts.on ? [html('p', { class: 'soft' }, 'Get a message on this computer when a river’s flood chance passes the mark you set. It checks for a new forecast by itself while this page is open.')] : [
+        html('div', { class: 'row' }, choose('Watch ', alerts.all, [[false, 'your rivers'], [true, 'all 120 rivers']], v => change({ all: v === 'true' })),
+          choose('Tell me from ', alerts.cut, [0.1, 0.2, 0.3, 0.5].map(v => [v, `${v * 100}%`]), v => change({ cut: +v }))),
+        found.length ? html('ul', { role: 'status' }, found.map(r => html('li', {}, html('a', { href: `#/river/${r.id}` }, fullName(r)), ': ', html('strong', {}, percent(r.live.flood_chance)), ' this week')))
+          : html('p', { role: 'status' }, !alerts.all && !watched.size ? 'You have no rivers yet. Open a river and press “Add to your rivers”.' : `None is at ${percent(alerts.cut)} or more.`),
+        blocked ? html('p', { class: 'soft small' }, 'This browser does not allow messages from this page, so alerts show only here.') : null].filter(Boolean)));
+  };
+  paint();
+  return box;
+}
+
+// One message for each river when it passes the mark, and another only if the chance grows by 20 points.
+function notify(rivers) {
+  if (!alerts.on || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  const told = memory.get('alerted', {}), now = {};
+  for (const r of rivers.filter(inScope)) {
+    const p = r.live.flood_chance, before = told[r.id];
+    if (before != null && p < before + 0.2) { now[r.id] = before; continue; }
+    now[r.id] = p;
+    const note = new Notification(`${r.river}: ${percent(p)} chance of flooding`, { body: `${r.place}. ${verdict(r.live.middle, r.live.flow, todayIssued)} Not an official warning.`, tag: r.id, icon: 'icon.svg' });
+    note.onclick = () => { focus(); location.hash = `#/river/${r.id}`; };
+  }
+  memory.set('alerted', now);
+}
+
+const withLive = (gauges, today) => gauges.filter(g => today.rivers[g.id]).map(g => ({ ...g, live: today.rivers[g.id] }));
+
+let lastMade = null;
+async function lookForNews() {
+  try {
+    const today = await (await fetch('live/today.json', { cache: 'no-cache' })).json(), fresh = lastMade && today.generated !== lastMade;
+    lastMade = today.generated;
+    if (!fresh) return;
+    cache.clear();
+    todayIssued = today.issued;
+    notify(withLive(await load('data/gauges.json'), today));
+    if (['', '#/', '#'].includes(location.hash) && !document.querySelector('.find input')?.value) route();
+  } catch { /* offline for a moment: look again next time */ }
+}
+setInterval(lookForNews, 3e5);
 
 // ---- how fresh the forecast is; the local app can refresh it ------------------------------------
 

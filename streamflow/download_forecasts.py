@@ -19,7 +19,7 @@ from .sources import basin, openmeteo
 
 START, END = "2024-09-28", "2026-10-02"
 RIVERS = 80
-PAUSE = 75  # seconds; one river costs about 85 of the free calls: 5,000 an hour, 10,000 a day
+PAUSE = 68  # seconds from one river to the next; each costs about 85 of the free calls: 5,000 an hour, 10,000 a day
 FOLDER = CACHE / "forecasts_hourly"
 
 
@@ -39,9 +39,11 @@ def main() -> None:
     most = int(sys.argv[1]) if len(sys.argv) > 1 else len(waiting)
     # Every third river first, so that a part of the download still covers the whole country.
     for i, gauge in enumerate(sorted(waiting, key=lambda g: list(names).index(g) % 3)[:most], 1):
+        began = time.monotonic()
         hourly = openmeteo.archived(*centre(gauge), START, END, FOLDER / f"{gauge}.npz")
         print(f"{i}/{min(most, len(waiting))} {gauge} missing {hourly['precipitation'].isna().mean().mean():.1%}", flush=True)
-        time.sleep(PAUSE)
+        if i < min(most, len(waiting)):
+            time.sleep(max(0.0, began + PAUSE - time.monotonic()))
 
 
 if __name__ == "__main__":

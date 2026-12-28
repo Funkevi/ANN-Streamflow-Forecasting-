@@ -25,6 +25,10 @@ no API key and no paid service.
 | ![River flow, rain and the forecast with its range, next to the official forecast](docs/img/forecast_chart.png) | ![The app's own page of test results](docs/img/accuracy_page.png) |
 | **Next to the official forecast.** On 28 December 2026 this model (blue) and the National Weather Service (violet) both saw the Narraguagus River peaking again on Wednesday. | **It shows its own track record.** The app has a page with every test below, and each river's page has that river's scores. |
 
+**For floods** the home page ranks the rivers most at risk, day by day. Flood alerts put a message on your screen when a river passes the
+chance you choose; the app looks for new data every six hours while it is open. It also **writes down its first forecast of every day** and
+later shows how those turned out, on its accuracy page.
+
 There is also a watchlist, search, US and metric units, light and dark themes, a phone layout, CSV download, and a view of where
 each river's water comes from this week: new rain, melting snow, or what was already there.
 
@@ -228,6 +232,7 @@ The numbers are in [`results/choices.json`](results/choices.json). How long to p
 
 ## Limits
 
+- Alerts work only while the app and its page are open. They do not replace official warnings.
 - **This is not an official flood warning.** In the United States follow the [National Weather Service](https://water.noaa.gov/).
 - It predicts each day's average flow. The flood chance allows for the higher peak within a day, but with real weather forecasts it still misses most floods.
 - On 72 rivers the overflow level is an estimate, not a surveyed bank height.
@@ -255,7 +260,7 @@ python -m streamflow.overflow              # tune and score the flood chance
 python -m streamflow.profiles && python -m streamflow forecast --publish && python tools/figures.py
 ```
 
-Training took about an hour per network, two at a time, on a laptop without a graphics card. `python -m pytest` runs the 43 tests.
+Training took about an hour per network, two at a time, on a laptop without a graphics card. `python -m pytest` runs the 44 tests.
 
 ## Publish a live site
 

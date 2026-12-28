@@ -22,7 +22,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from . import infer
+from . import infer, track
 from .features import from_z, to_z, weather_features
 from .paths import DATA, LIVE, MODEL, SHIPPED, WEB
 from .sources import gridmet, nws, openmeteo, usgs
@@ -248,10 +248,13 @@ def publish(out: Path, rows, z, state, span, now, official, missing) -> dict:
             "flow": latest, "age": age, "rank": None if rank is None else round(rank, 3), "now": now.get(gauge),
             "middle": neat(cfs[:, infer.MIDDLE]), "low": neat(cfs[:, 1]), "top": neat(cfs[:, 7]),
             "recent": neat(row["flow"][-21:]), "high_chance": round(float(high.max()), 3),
-            "flood_chance": round(float(week_flood), 3),
+            "flood_chance": round(float(week_flood), 3), "flood_days": neat(flood, 2),
         }
     report = {"generated": stamp, "issued": str(span[SHOWN - 1].date()), "measured_to": str(state.days[-1].date()),
               "missing": missing, "rivers": summary}
+    track.keep(out / "history", span[SHOWN - 1], stamp, {g: [list(d) for d in zip(s["low"], s["middle"], s["top"])] for g, s in summary.items()})
+    record = track.score(out / "history", {row["gauge"]: pd.Series(row["flow"], span[:SHOWN]) for row in rows})
+    (out / "record.json").write_text(json.dumps(record, separators=(",", ":")))
     (out / "today.json").write_text(json.dumps(report, separators=(",", ":")))
     state.save()
     return report

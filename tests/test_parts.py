@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from shapely.geometry import box
 
-from streamflow import features, forecast, infer
+from streamflow import features, forecast, infer, track
 from streamflow.names import split_name
 from streamflow.sources import gridmet, http, nws, openmeteo, usgs
 
@@ -187,3 +187,16 @@ def test_a_river_already_over_its_level_is_certain():
     assert forecast.flooding_since({**now, "time": "2026-12-29T03:00:00+00:00"}, 121, issued, -78) == 0  # still the 28th there
     assert forecast.flooding_since(now, 131, issued, -78) is None and forecast.flooding_since(None, 1, issued, -78) is None
     assert forecast.flooding_since({**now, "time": "2026-12-28T02:00:00+00:00"}, 121, issued, -78) is None  # before the forecast
+
+
+def test_kept_forecasts_are_scored_and_never_rewritten(tmp_path):
+    issued, week = pd.Timestamp("2026-12-01"), [[80, 100, 130]] * 7
+    track.keep(tmp_path, issued, "first", {"1": week})
+    track.keep(tmp_path, issued, "second", {"1": [[0, 0, 0]] * 7})
+    assert json.loads((tmp_path / "2026-12-01.json").read_text()) == {"generated": "first", "rivers": {"1": week}}
+    flows = {"1": pd.Series([500.0, 80.0, 200.0, np.nan], pd.date_range(issued, periods=4))}  # the issue day itself is not a forecast
+    record = track.score(tmp_path, flows)
+    assert record["days"][:2] == [{"cases": 1, "error": 0.25, "inside": 1.0}, {"cases": 1, "error": 0.5, "inside": 0.0}]
+    assert record["days"][2:] == [None] * 5 and record["rivers"] == {"1": record["days"][0]}
+    track.keep(tmp_path, issued + pd.Timedelta(days=200), "later", {"1": week})
+    assert [f.stem for f in tmp_path.glob("*.json")] == ["2027-06-19"] and track.score(tmp_path, flows)["days"] == [None] * 7

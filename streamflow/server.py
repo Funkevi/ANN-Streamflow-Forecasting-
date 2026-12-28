@@ -14,6 +14,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from .paths import WEB, made, newest
 
 STALE_HOURS = 6
+LOOK_AGAIN = 600  # seconds between checks whether the forecast has gone stale
 
 
 class Refresher:
@@ -50,6 +51,14 @@ class Refresher:
         finally:
             self.status = {"running": False, "text": "", "share": 1.0, "error": error}
             self.lock.release()
+
+
+    def keep_fresh(self) -> None:
+        """While the app is open, make a new forecast whenever the last one is too old."""
+        while True:
+            if self.age_hours() > STALE_HOURS:
+                self.start()
+            time.sleep(LOOK_AGAIN if not self.status["error"] else 6 * LOOK_AGAIN)
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -122,8 +131,8 @@ def serve(port: int = 8850, open_browser: bool = True, refresh: bool = True) -> 
     refresher = Refresher()
     server, address = start(port, refresher)
     print(f"Streamflow is running at {address}  (Ctrl+C to stop)", flush=True)
-    if refresh and refresher.age_hours() > STALE_HOURS:
-        refresher.start()
+    if refresh:
+        threading.Thread(target=refresher.keep_fresh, daemon=True).start()
     if open_browser:
         threading.Timer(0.5, webbrowser.open, [address]).start()
     try:

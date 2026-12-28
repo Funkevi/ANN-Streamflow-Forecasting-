@@ -32,7 +32,18 @@ function floodSection(overflow) {
       html('tbody', {}, bands.map(([said, was, n]) => html('tr', {}, html('td', { class: 'num' }, said < 0.01 ? 'under 1%' : share(said)), html('td', { class: 'r num' }, was < 0.01 ? 'under 1%' : share(was)), html('td', { class: 'r num' }, count(n))))))));
 }
 
+function recordSection(record) {
+  const known = record?.days.map((d, i) => d && [i + 1, d]).filter(Boolean) ?? [], text = t => html('p', { class: 'soft', style: 'margin-top:8px;max-width:75ch' }, t);
+  return html('section', {}, html('h2', {}, 'How its recent live forecasts did'),
+    text('The first forecast made here each day is written down and never changed. Once the days have passed, it is compared with what the gauges measured.'),
+    known.length ? html('div', { class: 'tablewrap' }, html('table', { style: 'max-width:560px' }, html('thead', {}, html('tr', {}, ['Days ahead', 'Forecasts checked', 'Typical error', 'Inside the 90% range'].map((t, i) => html('th', { class: i ? 'r' : '' }, t)))),
+      html('tbody', {}, known.map(([day, d]) => html('tr', {}, [day, d.cases.toLocaleString('en-US'), share(d.error), share(d.inside)].map((v, i) => html('td', { class: i ? 'r num' : 'num' }, v)))))))
+      : text(`${record?.kept ?? 0} ${record?.kept === 1 ? 'forecast is' : 'forecasts are'} written down so far. The first result appears when a full day has been measured.`),
+    known.length ? html('p', { class: 'soft small', style: 'margin-top:10px' }, `Forecasts of ${record.first} to ${record.last}, against first readings that USGS may still correct.`) : null);
+}
+
 export async function accuracyPage(main) {
+  const record = await load('live/record.json').catch(() => null);
   const [test, archive, unseen, overflow] = await Promise.all(['test', 'archive', 'unseen', 'overflow'].map(n => load(`data/${n}.json`)));
   const all = ['forecaster', 'regression', 'original_lstm', 'original_ann', 'persistence'], real = ['forecaster', 'perfect_weather', 'regression', 'original_lstm', 'persistence'], live = archive.methods.forecaster;
   const count = n => n.toLocaleString('en-US'), axis = (report, names) => { const high = Math.ceil(Math.max(...names.flatMap(n => report.methods[n].relative_error_median)) * 5) / 5; return { low: 0, high, count: Math.round(high * 5) }; };
@@ -57,6 +68,7 @@ export async function accuracyPage(main) {
       chart('Are the ranges honest?', 'If the model says 90%, it should be right 90% of the time. The closer to the gray line, the more honest.',
         { x: archive.calibration.levels.map(v => `${Math.round(v * 100)}%`), xTitle: 'What the model says', low: 0, high: 1, count: 5, format: v => share(v), side: 20, diagonal: archive.calibration.levels, label: 'Stated against actual frequency',
           series: [{ name: '1 day ahead', colour: 'var(--blue)', dots: true, values: archive.calibration.share_below[0] }, { name: '7 days ahead', colour: 'var(--orange)', dots: true, values: archive.calibration.share_below[6] }] })),
+    recordSection(record),
     floodSection(overflow),
     html('section', {}, html('h2', {}, 'Does it warn of high water?'), html('p', { class: 'soft', style: 'margin-top:8px;max-width:75ch' }, 'High water is the level a river reaches about once every two years. Counted only when the river was still below it on the day of the forecast. The model warns when it sees at least a 30% chance. “False alarms” is the share of warnings that were not followed by high water that day. With measured weather; real weather forecasts make it harder.'),
       html('div', { class: 'tablewrap' }, html('table', { style: 'max-width:820px' }, html('thead', {}, html('tr', {}, ['Days ahead', 'Events', 'This model caught', 'false alarms', 'Regression caught', 'false alarms', 'Original LSTM caught', 'false alarms'].map((t, i) => html('th', { class: i ? 'r' : '' }, t)))),
