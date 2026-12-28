@@ -10,7 +10,9 @@ Overflow level: the National Weather Service's minor-flood flow where it publish
 other rivers it is estimated as the peak reached about every second year, a usual stand-in for
 the flow that fills a river's banks.
 
-The odds are tuned on 2010-2014 and scored on 2014-2024 and on real forecasts of 2025-2026.
+The odds are tuned on 2010-2014 and scored on 2014-2024. Real weather forecasts are less certain
+than measured weather, so the odds are then adjusted on real forecasts of 2024-2025, if that helps
+on other rivers in other months, and scored on real forecasts of 2025-2026.
 The first run reads some 1,750 stretches of 15-minute readings from USGS, many in one request, and
 keeps them. If the hourly limit of USGS is used up, it waits as long as USGS asks.
 
@@ -27,7 +29,7 @@ import pandas as pd
 import torch
 
 from . import infer
-from .adapt import Archive, average
+from .adapt import PRACTISED, Archive, average, folds
 from .dataset import Dataset, load
 from .download import gauges
 from .features import to_z
@@ -81,6 +83,33 @@ def fit(columns: list[np.ndarray], happened: np.ndarray) -> list[float]:
             out[keep] = weights
             return out.round(5).tolist()
         keep.remove(bad[0])
+
+
+def adjust(tune: dict, raw: np.ndarray, ahead: np.ndarray, week: np.ndarray) -> dict:
+    """The same odds, shifted and scaled to suit other forecasts: two numbers each, as floods are few."""
+    days, whole = infer.flood_tuned(raw, tune)
+    known, ok = np.isfinite(ahead), np.isfinite(week)
+    out = {}
+    for name, chance, happened in (("day", days[known], ahead[known]), ("week", whole[ok], week[ok])):
+        shift, scale = fit([infer.logit(chance)], happened)
+        first, *rest = tune[name]
+        out[name] = [round(shift + scale * first, 5), *(round(scale * w, 5) for w in rest)]
+    return out
+
+
+def for_real_forecasts(data: Dataset, table: list[dict], happened: np.ndarray, tune: dict) -> tuple[dict, dict]:
+    """(odds to use with real forecasts, how the choice was made). Looks at water year 2025 only."""
+    kept = np.load(PRACTISED)
+    river, day = kept["river"], kept["day"]
+    raw = raw_chances(data, table, river, kept["z"])
+    ahead, week, over = outcomes(happened, river, day)
+    before, after = infer.flood_tuned(raw, tune)[1], np.full(len(river), np.nan)
+    for learn, check in folds(data, river, day, np.unique(river)):
+        after[check] = infer.flood_tuned(raw[check], adjust(tune, raw[learn], ahead[learn], week[learn]))[1]
+    use = np.isfinite(after) & np.isfinite(week) & ~over
+    old, new = score(before[use], week[use], river[use]), score(after[use], week[use], river[use])
+    helps = new["skill"] > old["skill"]
+    return (adjust(tune, raw, ahead, week) if helps else tune), {"adjusted": helps, "before": old, "after": new}
 
 
 # ---- what really happened -----------------------------------------------------------------
@@ -214,19 +243,23 @@ def main() -> None:
     tune = {"day": fit([infer.logit(raw[known])], ahead[known]),
             "week": fit([infer.logit(raw.max(1))[ok], infer.logit(1 - np.prod(1 - raw, 1))[ok]], week[ok])}
     print("tuning", tune, flush=True)
+    real, choice = for_real_forecasts(data, table, happened, tune)
+    print("for real forecasts", real, "\n  week before", choice["before"], "\n  week after ", choice["after"], flush=True)
     report = {"note": "A flood is a moment at or above the overflow level. Weeks are the seven days after the forecast.",
               "official_levels": sum(t["official"] for t in table), "rivers": len(table),
-              "median_ratio": round(float(np.median([t["ratios"][2] for t in table])), 3), "tuning": tune, "periods": {}}
+              "median_ratio": round(float(np.median([t["ratios"][2] for t in table])), 3), "tuning": tune,
+              "real_tuning": real, "choice": choice, "periods": {}}
     official = np.array([t["official"] for t in table])
     for period in ("validation", "test", "archive"):
         river, day, z = forecasts(data, period)
         raw = raw_chances(data, table, river, z)
         ahead, week, over = outcomes(happened, river, day)
-        chance, whole = infer.flood_tuned(raw, tune)
+        chance, whole = infer.flood_tuned(raw, real if period == "archive" else tune)
         plain = np.stack([infer.chance_above(z[:, k], [to_z(table[r]["level"] / data.cfs(r), data.scale[r]) for r in river])
                           for k in range(HORIZON)], 1)
         rows = {"week": (whole, week, ~over), "week_all": (whole, week, over | ~over), "week_official": (whole, week, ~over & official[river]),
                 "week_estimated": (whole, week, ~over & ~official[river]), "week_daily_average": (plain.max(1), week, ~over),
+                "week_unadjusted": (infer.flood_tuned(raw, tune)[1], week, ~over),
                 **{f"day{k + 1}": (chance[:, k], ahead[:, k], ~over) for k in range(HORIZON)}}
         report["periods"][period] = {"first_day": str(data.days[day.min() + 1].date()), "last_day": str(data.days[day.max() + HORIZON].date()),
                                      "unknown_weeks": round(float(np.isnan(week).mean()), 4),
@@ -236,7 +269,7 @@ def main() -> None:
             print(f"{period:11s}{name:20s} floods {s['floods']:5d} skill {s['skill']:.3f} said {s['mean_chance']:.4f} was {s['happened']:.4f} "
                   f"at 30%: caught {s['warnings_at']['0.3']['caught']:.2f} false {s['warnings_at']['0.3']['false']}", flush=True)
         print("  ", report["periods"][period]["week"]["reliability"], flush=True)
-    FILE.write_text(json.dumps({"tuning": tune, "rivers": dict(zip(map(str, data.gauges), table))}, separators=(",", ":")))
+    FILE.write_text(json.dumps({"tuning": real, "rivers": dict(zip(map(str, data.gauges), table))}, separators=(",", ":")))
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / "overflow.json").write_text(json.dumps(report, indent=1))
 

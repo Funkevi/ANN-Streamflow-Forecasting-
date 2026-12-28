@@ -28,6 +28,7 @@ from .sources.openmeteo import archived, archived_days
 from .train import RUNS, Windows, predict, restore
 
 STEPS, RATE = 100, 2e-4
+PRACTISED = RUNS / "practised.npz"
 PRACTISES = ("bridge_h", "bridge_c", "decoder", "mix", "out")
 
 
@@ -167,6 +168,8 @@ def main() -> None:
     for name, guess in (("measured-weather model", np.mean(plain, 0)), ("after practice", z)):
         print(f"{name:24s} loss on other rivers in other months {pinball(torch.from_numpy(guess[use]), truth[use]).item():.5f}")
     stretch = stretch_factors(z[use], truth[use].numpy())
+    # Each of these forecasts comes from a network that saw neither the river nor the month: overflow.py tunes on them.
+    np.savez(PRACTISED, river=river[use], day=day[use], z=infer.apply_stretch(z[use], stretch))
     for i, model in enumerate(final, 1):
         torch.save({"weights": model.state_dict(), "hidden": model.encoder.hidden_size}, RUNS / f"adapted_{i}.pt")
     infer.pack(final, stretch)
