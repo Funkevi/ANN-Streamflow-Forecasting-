@@ -29,13 +29,15 @@ no API key and no paid service.
 chance you choose; the app looks for new data every six hours while it is open. It also **writes down its first forecast of every day** and
 later shows how those turned out, on its accuracy page.
 
+![The rivers most at risk of flooding, with a chance for each of the seven days](docs/img/flood_risk.png)
+
 There is also a watchlist, search, US and metric units, light and dark themes, a phone layout, CSV download, and a view of where
 each river's water comes from this week: new rain, melting snow, or what was already there.
 
 ## Run it
 
 **Windows, nothing to install:** download
-[`streamflow.exe`](https://github.com/Funkevi/ANN-Streamflow-Forecasting-/releases/download/v2.0.0/streamflow.exe) (40 MB) and double-click it.
+[`streamflow.exe`](https://github.com/Funkevi/ANN-Streamflow-Forecasting-/releases/download/v2.1.0/streamflow.exe) (40 MB) and double-click it.
 It is not code-signed, so Windows may warn the first time: choose *More info*, then *Run anyway*.
 
 **With [Python 3.11 or newer](https://www.python.org/downloads/):** on Windows, download the project and double-click `start.bat`. On any system:
@@ -60,13 +62,13 @@ python -m streamflow river 02051500    # print one river
 ```text
 Meherrin River near Lawrenceville, Virginia  (USGS 02051500)
 day          flow, ft3/s         9 in 10 range    chance of flooding
-Mon 28 Dec         3,651          728 to 9,277                  100%
-Tue 29 Dec         4,729       1,277 to 12,360                   49%
-Wed 30 Dec         2,759          864 to 7,299                   17%
-Thu 31 Dec         1,163          514 to 2,845                    2%
-Fri 01 Jan           671          405 to 1,351                    0%
-Sat 02 Jan           510            341 to 959                    0%
-Sun 03 Jan           432            300 to 793                    0%
+Mon 28 Dec         4,586         860 to 11,510                  100%
+Tue 29 Dec         5,703       1,544 to 14,970                   60%
+Wed 30 Dec         3,290          952 to 8,493                   28%
+Thu 31 Dec         1,339          554 to 3,137                    2%
+Fri 01 Jan           727          418 to 1,489                    0%
+Sat 02 Jan           541          364 to 1,006                    0%
+Sun 03 Jan           457            316 to 854                    0%
 Chance of flooding at any time this week: 100%
 ```
 
@@ -110,21 +112,24 @@ This is what to expect from the live app.
 
 | Typical error on real weather forecasts | 1 day | 3 days | 7 days |
 |---|---:|---:|---:|
-| **This model** | **13%** | **26%** | **40%** |
-| This model before practising on real forecasts | 15% | 33% | 50% |
-| Linear regression, same forecasts | 15% | 32% | 52% |
-| Tomorrow is like today | 21% | 40% | 55% |
-| Original LSTM | 24% | 49% | 66% |
-| *This model, had the weather forecasts been perfect* | 11% | 18% | 23% |
+| **This model** | **19%** | **32%** | **45%** |
+| This model before practising on real forecasts | 22% | 37% | 52% |
+| Linear regression, same forecasts | 23% | 41% | 53% |
+| Tomorrow is like today | 26% | 54% | 67% |
+| Original LSTM | 30% | 60% | 77% |
+| *This model, had the weather forecasts been perfect* | 13% | 19% | 23% |
 
-- It covers 26 of the 120 rivers and 9,334 forecasts, because the free archive limits how much can be fetched in a day.
-- The gap to the last row is the weather forecast's error, not the river model's. By day 7 it is almost half of the total.
-- **The ranges are honest.** The 90% range held 91% to 94% of days, so it is slightly wider than it needs to be.
+- It covers 80 of the 120 rivers and 28,720 forecasts.
+- **These errors are higher than version 2.0.0 reported** (13%, 26% and 40%). That test had only 26 rivers, and the 54 added since are harder:
+  nearly every method does worse on them. Practising on 80 rivers instead of 26 did not lower the error either. On the same 80 rivers the older
+  model scores 19%, 30% and 44%, so the two are about level.
+- The gap to the last row is the weather forecast's error, not the river model's. By day 7 it is about half of the total.
+- **The ranges are honest.** The 90% range held 91% to 92% of days.
 
 Two faults in the weather data turned up on the way, and both are corrected in [`openmeteo.py`](streamflow/sources/openmeteo.py):
 
 - The archive stored rain more than 120 hours ahead at **a third of its amount** until July 2026. Putting it back made this model's
-  error at day 7 go up, from 39% to 40%. The live forecasts never had this fault.
+  error at day 7 go up, from 39% to 40% on the first 26 rivers tested. The live forecasts never had this fault.
 - gridMET's days are documented as starting at midnight Mountain time. Compared hour by hour with eight rivers' weather, they start at **12:00 UTC**,
   five hours later. Cutting forecast days the same way raised the match between forecast and measured rain from 0.70 to 0.73 one day ahead.
 
@@ -156,10 +161,11 @@ tuned on 2010 to 2014 and checked against 15-minute gauge readings and yearly fl
 |---|---:|---:|---:|---:|---:|
 | Measured weather, 2014 to 2024, 120 rivers | 215,291 | 3,316 | 72% | 43% | 0.49 |
 | Same, had it used the day's average flow | 215,291 | 3,316 | 48% | 21% | 0.43 |
-| **Real weather forecasts, 2025 to 2026, 26 rivers** | 9,199 | 65 | **22%** | **53%** | **0.11** |
+| **Real weather forecasts, 2025 to 2026, 80 rivers** | 28,034 | 235 | **24%** | **49%** | **0.15** |
 
 Skill is 1 for perfect and 0 for knowing only how often each river floods. **Expect the last row from the live app:** it misses most
-floods at the 30% mark, because the rain forecast is often wrong about where and how hard it rains. On rivers with an official level it had no skill there, on 25 floods.
+floods at the 30% mark, because the rain forecast is often wrong about where and how hard it rains. On rivers with an official level its skill was only 0.08.
+Adjusting the chance on real forecasts of 2024 to 2025 was tried and made it worse on other rivers in other months (skill 0.09 instead of 0.13), so it was left out.
 The scores are in [`results/overflow.json`](results/overflow.json).
 
 ### It warns of high water
@@ -175,8 +181,8 @@ A warning is a chance of 30% or more.
 | 3 | 1,752 | 69% | 45% | 48% | 54% | 12% | 48% |
 | 7 | 2,210 | 71% | 43% | 51% | 56% | 4% | 66% |
 
-These are with measured weather. **With real weather forecasts, expect fewer.** Only 6 to 18 high-water days fell in that
-test, too few for a firm figure. The model caught about a third of them, no better than the regression.
+These are with measured weather. **With real weather forecasts, expect far fewer.** On the 32 to 72 high-water days in that
+test the model caught 18% to 29%. The regression caught somewhat more, 25% to 38%, and beyond the first day with more false warnings.
 
 ## How it works
 
@@ -236,7 +242,7 @@ The numbers are in [`results/choices.json`](results/choices.json). How long to p
 - **This is not an official flood warning.** In the United States follow the [National Weather Service](https://water.noaa.gov/).
 - It predicts each day's average flow. The flood chance allows for the higher peak within a day, but with real weather forecasts it still misses most floods.
 - On 72 rivers the overflow level is an estimate, not a surveyed bank height.
-- Beyond about three days it is only as good as the weather forecast: the typical error is 13% at one day and 40% at seven.
+- Beyond about three days it is only as good as the weather forecast: the typical error is 19% at one day and 45% at seven.
 - Dry-country creeks that flow only after storms are the hardest. The lowest score is Prairie Dog Creek in Kansas, NSE 0.02 three days ahead.
 - It does not know about dam operations, ice jams or burned land. The 120 rivers were chosen because people have altered them little.
 - When a gauge stops reporting, often because of ice, the forecast runs on weather alone and the app says so.
@@ -249,7 +255,7 @@ The model in the repository is ready to use. To make it again from the public da
 ```bash
 python -m pip install -r requirements-train.txt
 python -m streamflow.download              # about 400 MB of river flow and weather
-python -m streamflow.download_forecasts 26 # two years of archived forecasts, half an hour because of the free limit
+python -m streamflow.download_forecasts    # two years of archived forecasts; the free daily limit may spread it over two days
 python -m streamflow.dataset
 python -m streamflow.train --seed 1        # and again with --seed 2 and --seed 3
 python -m streamflow.train --seed 1 --hold-out

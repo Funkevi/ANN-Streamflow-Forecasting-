@@ -16,7 +16,7 @@ import webbrowser
 from pathlib import Path
 
 from streamflow.paths import DATA
-from streamflow.server import STALE_HOURS, Refresher, start
+from streamflow.server import Refresher, start
 
 
 def edge() -> Path | None:
@@ -77,8 +77,7 @@ def main() -> None:
     refresher = Refresher()
     server, address = start(8850, refresher)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    if refresher.age_hours() > STALE_HOURS:
-        refresher.start()
+    threading.Thread(target=refresher.keep_fresh, daemon=True).start()
     browser = edge()
     if browser:
         # A profile of its own, so this window is not handed to an Edge that is already open.

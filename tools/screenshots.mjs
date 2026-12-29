@@ -49,6 +49,7 @@ const busiest = Object.entries(today.rivers).filter(([, r]) => r.flood_chance !=
 const river = process.env.RIVER ?? busiest;
 const shots = [
   ['map', '#/', 'dark', [1280, 1060], ''],
+  ['flood_risk', '#/', 'light', [1280, 900], at('Flood risk')],
   ['river', `#/river/${river}`, 'light', [1280, 1000], ''],
   ['forecast_chart', `#/river/${river}`, 'light', [1280, 640], at('River flow and forecast')],
   ['what_if', `#/river/${river}`, 'dark', [1280, 1000], press('Big storm') + at('What if')],
