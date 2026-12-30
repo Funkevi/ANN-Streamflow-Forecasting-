@@ -61,8 +61,10 @@ export function story(middle, flow) {
   return { kind: 'flat', peak, day: peak, low };
 }
 
-function verdict(middle, flow, issued) {
+function verdict(middle, flow, issued, now) {
   const s = story(middle, flow), day = i => i === 0 ? 'today' : i === 1 ? 'tomorrow' : dayName(addDays(issued, i + 1), 'long');
+  // The forecast is a daily average: a river that already stands above it is not about to rise to it.
+  if (s.kind === 'up' && s.day === 0 && now > middle[0]) return `It has already risen to ${flowText(now)} and should average about ${flowText(middle[0])} today${s.then ? ', then fall' : ''}.`;
   if (s.kind === 'up') return `It will rise to about ${flowText(middle[s.day])} ${s.day < 2 ? '' : 'by '}${day(s.day)}${s.then ? ', then fall' : ''}.`;
   if (s.kind === 'down') return `It will fall to about ${flowText(middle[6])} by ${day(6)}.`;
   return `It will stay near ${flowText(middle[3])} all week.`;
@@ -133,9 +135,9 @@ function drawMap(map, rivers, mode) {
     const rank = rankOf(r.live), trend = TRENDS[r.story.kind];
     const mark = mode === 'now' ? svg('circle', { class: 'dot', r: rank?.size ?? 4, fill: rank?.colour ?? 'none', stroke: rank ? '#0a3352' : '#dfe7eb' })
       : svg('path', { class: 'dot', d: trend.shape, fill: trend.colour, stroke: '#0a3352', 'stroke-width': 0.8 });
-    const link = svg('a', { href: `#/river/${r.id}`, transform: `translate(${r.x} ${r.y})`, 'aria-label': `${fullName(r)}: ${verdict(r.live.middle, r.live.flow, todayIssued)}` },
+    const link = svg('a', { href: `#/river/${r.id}`, transform: `translate(${r.x} ${r.y})`, 'aria-label': `${fullName(r)}: ${verdict(r.live.middle, r.live.flow, todayIssued, r.live.now?.flow)}` },
       isAlarm(r) ? svg('circle', { class: 'alarm', r: 12 }) : null, mark, svg('circle', { class: 'hit', r: 14 }));
-    const tell = event => showTip(event, r.river, [[r.place, ''], ['Now', flowText(r.live.flow)], [verdict(r.live.middle, r.live.flow, todayIssued), '']]);
+    const tell = event => showTip(event, r.river, [[r.place, ''], ['Now', flowText(r.live.flow)], [verdict(r.live.middle, r.live.flow, todayIssued, r.live.now?.flow), '']]);
     link.addEventListener('pointermove', tell);
     link.addEventListener('focus', () => { const b = link.getBoundingClientRect(); tell({ clientX: b.right, clientY: b.top }); });
     link.addEventListener('pointerleave', hideTip);
@@ -174,7 +176,7 @@ function finder(rivers) {
 const card = r => html('a', { class: 'card', href: `#/river/${r.id}` },
   html('div', {}, html('b', {}, r.river), html('div', { class: 'soft small' }, r.place)),
   spark(r.live.recent, r.live.low, r.live.middle, r.live.top),
-  html('div', {}, verdict(r.live.middle, r.live.flow, todayIssued)), html('div', { class: 'row' }, tagFor(r.live)));
+  html('div', {}, verdict(r.live.middle, r.live.flow, todayIssued, r.live.now?.flow)), html('div', { class: 'row' }, tagFor(r.live)));
 
 function allRivers(rivers) {
   const body = html('tbody'), states = [...new Set(rivers.map(r => r.state))].sort();
@@ -255,7 +257,7 @@ function notify(rivers) {
     const p = r.live.flood_chance, before = told[r.id];
     if (before != null && p < before + 0.2) { now[r.id] = before; continue; }
     now[r.id] = p;
-    const note = new Notification(`${r.river}: ${percent(p)} chance of flooding`, { body: `${r.place}. ${verdict(r.live.middle, r.live.flow, todayIssued)} Not an official warning.`, tag: r.id, icon: 'icon.svg' });
+    const note = new Notification(`${r.river}: ${percent(p)} chance of flooding`, { body: `${r.place}. ${verdict(r.live.middle, r.live.flow, todayIssued, r.live.now?.flow)} Not an official warning.`, tag: r.id, icon: 'icon.svg' });
     note.onclick = () => { focus(); location.hash = `#/river/${r.id}`; };
   }
   memory.set('alerted', now);
@@ -348,7 +350,7 @@ async function riverPage(id) {
     html('section', { class: 'river-head' }, html('div', {},
       html('p', { class: 'small' }, html('a', { href: '#/' }, 'All rivers')),
       html('h1', {}, profile.river), html('p', { class: 'soft', style: 'font-size:18px;margin:4px 0 20px' }, profile.place),
-      html('p', { class: 'verdict' }, verdict(middle, summary.flow, live.issued)), facts,
+      html('p', { class: 'verdict' }, verdict(middle, summary.flow, live.issued, summary.now?.flow)), facts,
       live.flow_age > 2 ? html('p', { class: 'note', style: 'margin-top:18px' }, `The gauge has not reported flow for ${live.flow_age} days, often because of ice. The prediction runs on weather alone since then, so its range is wider.`) : null),
     html('div', { style: 'display:grid;gap:10px;justify-items:start' }, locator, html('div', { class: 'row noprint' }, star, copy, html('button', { class: 'btn', type: 'button', onclick: () => download(river, plain, chances, flood) }, 'Download')))),
     weekTable(river, plain, chances, flood),
@@ -477,8 +479,9 @@ function whatIf(river, plain, flood) {
       bands: changed ? [{ name: 'Range with your changes', low: at(other, 1), high: at(other, 7), from: 10, anchor, colour: 'var(--orange)', opacity: 0.18 }] : [] });
     const top = a => Math.max(...at(a, MIDDLE)), when = a => at(a, MIDDLE).indexOf(top(a));
     const odds = river.flood(other.z).week;
+    const same = flowText(top(other)) === flowText(top(plain)) && when(other) === when(plain);
     answer.textContent = changed
-      ? `The river would peak near ${flowText(top(other))} ${when(other) < 2 ? '' : 'on '}${day(when(other))}, not ${flowText(top(plain))}. ${odds === 1 ? 'It is over its flood level already.' : `The chance of flooding would be ${percent(odds)} instead of ${percent(flood.week)}.`}`
+      ? `The river would ${same ? 'still ' : ''}peak near ${flowText(top(other))} ${when(other) < 2 ? '' : 'on '}${day(when(other))}${same ? '' : `, not ${flowText(top(plain))}`}. ${odds === 1 ? 'It is over its flood level already.' : `The chance of flooding would ${percent(odds) === percent(flood.week) ? `stay ${odds < 0.01 ? '' : 'at '}${percent(odds)}` : `be ${percent(odds)} instead of ${percent(flood.week)}`}.`}`
       : `As forecast, the river peaks near ${flowText(top(plain))} ${when(plain) < 2 ? '' : 'on '}${day(when(plain))}. Change the weather to see what it would do instead.`;
   };
   queueMicrotask(paint);
