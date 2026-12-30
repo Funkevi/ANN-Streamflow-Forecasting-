@@ -7,13 +7,13 @@
   A neural network trained on 29 years of real river records and checked on 11 years it never saw.
 </p>
 <p align="center">
-  <a href="#run-it">Run it</a> · <a href="#proof">Proof</a> · <a href="#how-it-works">How it works</a> · <a href="#limits">Limits</a>
+  <a href="https://funkevi.github.io/ANN-Streamflow-Forecasting-/"><b>Open the live website</b></a> · <a href="#run-it">Run it</a> · <a href="#proof">Proof</a> · <a href="#how-it-works">How it works</a> · <a href="#limits">Limits</a>
 </p>
 
 ![Map of the United States with an arrow on each river showing whether its water is rising or decreasing this week](docs/img/map.png)
 
 Streamflow reads the latest river gauges, the measured weather and the weather forecast, and gives **a number for each of the
-next seven days** on every river, with a range and the chance that the river floods. It runs on your own computer. There is no account,
+next seven days** on every river, with a range and the chance that the river floods. It runs in your browser or on your own computer. There is no account,
 no API key and no paid service.
 
 | | |
@@ -35,6 +35,9 @@ There is also a watchlist, search, US and metric units, light and dark themes, a
 each river's water comes from this week: new rain, melting snow, or what was already there.
 
 ## Run it
+
+**Nothing to install:** open the [live website](https://funkevi.github.io/ANN-Streamflow-Forecasting-/) on a computer or phone. GitHub makes a new forecast for it once a day.
+The program below looks for new data every six hours while it is open, and has an **Update now** button.
 
 **Windows, nothing to install:** download
 [`streamflow.exe`](https://github.com/Funkevi/ANN-Streamflow-Forecasting-/releases/download/v2.1.1/streamflow.exe) (40 MB) and double-click it.
@@ -270,8 +273,8 @@ Training took about an hour per network, two at a time, on a laptop without a gr
 
 ## Publish a live site
 
-[`daily.yml`](.github/workflows/daily.yml) can make a forecast every day and put the app on GitHub Pages for free. It is off until
-you set **Settings → Pages → Source** to *GitHub Actions* and add the repository variable `PUBLISH_FORECAST` with the value `yes`.
+[`daily.yml`](.github/workflows/daily.yml) makes a forecast every day and puts the app on [GitHub Pages](https://funkevi.github.io/ANN-Streamflow-Forecasting-/) for free. In your own copy,
+turn it on by setting **Settings → Pages → Source** to *GitHub Actions* and adding the repository variable `PUBLISH_FORECAST` with the value `yes`.
 
 ## What is where
 
