@@ -1,6 +1,6 @@
 [project]
 name = "streamflow-forecasting"
-version = "2.1.0"
+version = "2.1.1"
 description = "Seven-day river forecasts with honest uncertainty, for 120 rivers across the United States"
 readme = "README.md"
 requires-python = ">=3.11"

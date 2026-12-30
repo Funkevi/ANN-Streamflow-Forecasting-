@@ -10,7 +10,7 @@
   <a href="#run-it">Run it</a> · <a href="#proof">Proof</a> · <a href="#how-it-works">How it works</a> · <a href="#limits">Limits</a>
 </p>
 
-![Map of the United States with an arrow on each river showing whether it will rise or fall this week](docs/img/map.png)
+![Map of the United States with an arrow on each river showing whether its water is rising or decreasing this week](docs/img/map.png)
 
 Streamflow reads the latest river gauges, the measured weather and the weather forecast, and gives **a number for each of the
 next seven days** on every river, with a range and the chance that the river floods. It runs on your own computer. There is no account,
@@ -23,7 +23,7 @@ no API key and no paid service.
 | ![A past flood replayed day by day](docs/img/replay.png) | ![Forecast for the Brahmaputra at Guwahati](docs/img/world.png) |
 | **Replay a real flood.** Step through each river's biggest recent floods and see what the model said before they came. | **Anywhere on Earth.** Type any town to see the river near it for 30 days. These numbers come from GloFAS, the Copernicus flood model, not from this one, and are labelled that way. |
 | ![River flow, rain and the forecast with its range, next to the official forecast](docs/img/forecast_chart.png) | ![The app's own page of test results](docs/img/accuracy_page.png) |
-| **Next to the official forecast.** On 28 December 2026 this model (blue) and the National Weather Service (violet) both saw the Narraguagus River peaking again on Wednesday. | **It shows its own track record.** The app has a page with every test below, and each river's page has that river's scores. |
+| **Next to the official forecast.** This model is blue, the National Weather Service orange. They do not always agree: on 29 December 2026 the official forecast for the Narraguagus River was well above this one. | **It shows its own track record.** The app has a page with every test below, and each river's page has that river's scores. |
 
 **For floods** the home page ranks the rivers most at risk, day by day. Flood alerts put a message on your screen when a river passes the
 chance you choose; the app looks for new data every six hours while it is open. It also **writes down its first forecast of every day** and
@@ -37,7 +37,7 @@ each river's water comes from this week: new rain, melting snow, or what was alr
 ## Run it
 
 **Windows, nothing to install:** download
-[`streamflow.exe`](https://github.com/Funkevi/ANN-Streamflow-Forecasting-/releases/download/v2.1.0/streamflow.exe) (40 MB) and double-click it.
+[`streamflow.exe`](https://github.com/Funkevi/ANN-Streamflow-Forecasting-/releases/download/v2.1.1/streamflow.exe) (40 MB) and double-click it.
 It is not code-signed, so Windows may warn the first time: choose *More info*, then *Run anyway*.
 
 **With [Python 3.11 or newer](https://www.python.org/downloads/):** on Windows, download the project and double-click `start.bat`. On any system:

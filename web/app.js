@@ -41,14 +41,14 @@ const fullName = r => `${r.river} ${r.place}`;
 // ---- words for numbers ---------------------------------------------------------------------
 
 const RANKS = [
-  { upto: 0.10, name: 'Very low', colour: '#ff8a2b', size: 7.5 }, { upto: 0.25, name: 'Low', colour: '#ffc48a', size: 6 },
-  { upto: 0.75, name: 'Normal', colour: '#dfe7eb', size: 5 }, { upto: 0.90, name: 'High', colour: '#8fd6ff', size: 6 },
-  { upto: 1.01, name: 'Very high', colour: '#29b1ff', size: 7.5 }];
+  { upto: 0.10, name: 'Very low', colour: 'var(--verylow)', size: 7.5 }, { upto: 0.25, name: 'Low', colour: 'var(--low)', size: 6 },
+  { upto: 0.75, name: 'Normal', colour: 'var(--flat)', size: 5 }, { upto: 0.90, name: 'High', colour: 'var(--high)', size: 6 },
+  { upto: 1.01, name: 'Very high', colour: 'var(--veryhigh)', size: 7.5 }];
 const rankOf = live => live.rank == null ? null : RANKS.find(r => live.rank < r.upto) ?? RANKS.at(-1);
 const TRENDS = {
-  up: { name: 'Rising', shape: 'M0-7.5L7 5.5H-7Z', colour: '#4cc3ff' },
-  flat: { name: 'Steady', shape: 'M-5.5-1.8H5.5V1.8H-5.5Z', colour: '#dfe7eb' },
-  down: { name: 'Falling', shape: 'M0 7.5L7-5.5H-7Z', colour: '#ffb26b' }};
+  up: { name: 'Water rising', shape: 'M0-7.5L7 5.5H-7Z', colour: 'var(--up)' },
+  flat: { name: 'Water steady', shape: 'M-5.5-1.8H5.5V1.8H-5.5Z', colour: 'var(--flat)' },
+  down: { name: 'Water decreasing', shape: 'M0 7.5L7-5.5H-7Z', colour: 'var(--down)' }};
 
 export function story(middle, flow) {
   const peak = middle.indexOf(Math.max(...middle)), low = middle.indexOf(Math.min(...middle)), last = middle.at(-1);
@@ -64,10 +64,10 @@ export function story(middle, flow) {
 function verdict(middle, flow, issued, now) {
   const s = story(middle, flow), day = i => i === 0 ? 'today' : i === 1 ? 'tomorrow' : dayName(addDays(issued, i + 1), 'long');
   // The forecast is a daily average: a river that already stands above it is not about to rise to it.
-  if (s.kind === 'up' && s.day === 0 && now > middle[0]) return `It has already risen to ${flowText(now)} and should average about ${flowText(middle[0])} today${s.then ? ', then fall' : ''}.`;
-  if (s.kind === 'up') return `It will rise to about ${flowText(middle[s.day])} ${s.day < 2 ? '' : 'by '}${day(s.day)}${s.then ? ', then fall' : ''}.`;
-  if (s.kind === 'down') return `It will fall to about ${flowText(middle[6])} by ${day(6)}.`;
-  return `It will stay near ${flowText(middle[3])} all week.`;
+  if (s.kind === 'up' && s.day === 0 && now > middle[0]) return `Water has already risen to ${flowText(now)}. Expect an average of about ${flowText(middle[0])} today${s.then ? ', then decreasing' : ''}.`;
+  if (s.kind === 'up') return `Water is rising to about ${flowText(middle[s.day])} ${s.day < 2 ? '' : 'by '}${day(s.day)}${s.then ? ', then decreasing' : ''}.`;
+  if (s.kind === 'down') return `Water is decreasing to about ${flowText(middle[6])} by ${day(6)}.`;
+  return `Water is steady all week, near ${flowText(middle[3])}.`;
 }
 
 const FLOOD = 0.1;  // from here on a river is marked as able to flood
@@ -101,7 +101,7 @@ async function homePage() {
     holder.replaceChildren(drawMap(map, rivers, mode));
     const items = mode === 'now' ? RANKS.map(r => [r.name, svg('circle', { cx: 7, cy: 7, r: r.size, fill: r.colour })])
       : Object.values(TRENDS).map(t => [t.name, svg('path', { d: t.shape, transform: 'translate(7 7)', fill: t.colour })]);
-    items.push(['Could flood', svg('circle', { cx: 7, cy: 7, r: 7, fill: 'none', stroke: '#ff5d5b', 'stroke-width': 2.2 })]);
+    items.push(['Could flood', svg('circle', { cx: 7, cy: 7, r: 7, fill: 'none', stroke: 'var(--danger)', 'stroke-width': 2.2 })]);
     key.replaceChildren(...items.map(([name, mark]) => html('span', {}, svg('svg', { viewBox: '0 0 14 14' }, mark), name)));
   };
   paint();
@@ -113,14 +113,14 @@ async function homePage() {
     html('section', { class: 'hero' }, html('div', {},
       html('div', { class: 'head' },
         html('div', {}, html('h1', {}, 'What the rivers will do this week'),
-          html('p', {}, 'Of ', html('strong', {}, `${rivers.length} rivers`), ', ', html('strong', {}, `${rising} will rise`), ` and ${high} are running high for the season. `,
+          html('p', {}, 'Of ', html('strong', {}, `${rivers.length} rivers`), ', ', html('strong', {}, `${rising} have rising water`), ` and ${high} are running high for the season. `,
             alarm ? html('strong', {}, `${alarm} could flood.`) : 'None is likely to flood.')),
         finder(rivers)),
       html('div', { class: 'mapbar' }, seg, key), holder)),
     html('div', { class: 'wrap stack' }, freshness(today),
       starred.length ? html('section', {}, html('h2', {}, 'Your rivers'), html('div', { class: 'cards' }, starred.map(card))) : null,
       html('section', {}, html('h2', {}, 'Rivers to watch this week'),
-        worth.length ? html('div', { class: 'cards' }, worth.map(card)) : html('p', { class: 'soft' }, 'No river is set to rise much in the coming week.')),
+        worth.length ? html('div', { class: 'cards' }, worth.map(card)) : html('p', { class: 'soft' }, 'No river has water rising much this week.')),
       floodTable(rivers), alertPanel(rivers), allRivers(rivers)));
 }
 
@@ -133,8 +133,8 @@ function drawMap(map, rivers, mode) {
   const weight = r => isAlarm(r) ? 2 : r.story.kind === 'flat' ? 0 : 1;
   for (const r of [...rivers].sort((a, b) => weight(a) - weight(b))) {
     const rank = rankOf(r.live), trend = TRENDS[r.story.kind];
-    const mark = mode === 'now' ? svg('circle', { class: 'dot', r: rank?.size ?? 4, fill: rank?.colour ?? 'none', stroke: rank ? '#0a3352' : '#dfe7eb' })
-      : svg('path', { class: 'dot', d: trend.shape, fill: trend.colour, stroke: '#0a3352', 'stroke-width': 0.8 });
+    const mark = mode === 'now' ? svg('circle', { class: 'dot', r: rank?.size ?? 4, fill: rank?.colour ?? 'none', stroke: rank ? 'var(--rim)' : 'var(--flat)' })
+      : svg('path', { class: 'dot', d: trend.shape, fill: trend.colour, stroke: 'var(--rim)', 'stroke-width': 0.8 });
     const link = svg('a', { href: `#/river/${r.id}`, transform: `translate(${r.x} ${r.y})`, 'aria-label': `${fullName(r)}: ${verdict(r.live.middle, r.live.flow, todayIssued, r.live.now?.flow)}` },
       isAlarm(r) ? svg('circle', { class: 'alarm', r: 12 }) : null, mark, svg('circle', { class: 'hit', r: 14 }));
     const tell = event => showTip(event, r.river, [[r.place, ''], ['Now', flowText(r.live.flow)], [verdict(r.live.middle, r.live.flow, todayIssued, r.live.now?.flow), '']]);
@@ -344,7 +344,7 @@ async function riverPage(id) {
     fact(percent(flood.week), 'Chance of flooding this week'));
   const [bx, by, bw, bh] = boxOf(profile);
   const locator = svg('svg', { class: 'locator', preserveAspectRatio: 'xMidYMid slice', viewBox: `${bx} ${by} ${bw} ${bh}`, role: 'img', 'aria-label': `The land that drains into this river: ${Math.round(profile.area_km2).toLocaleString('en-US')} square kilometres` },
-    map.states.map(s => svg('path', { class: 'state', d: s.path })), svg('path', { class: 'basin', d: profile.outline }), svg('circle', { cx: profile.x, cy: profile.y, r: bw / 45, fill: '#ff8a2b' }));
+    map.states.map(s => svg('path', { class: 'state', d: s.path })), svg('path', { class: 'basin', d: profile.outline }), svg('circle', { cx: profile.x, cy: profile.y, r: bw / 45, fill: 'var(--down)' }));
 
   main.replaceChildren(html('div', { class: 'wrap stack' },
     html('section', { class: 'river-head' }, html('div', {},
@@ -429,7 +429,7 @@ function chartPanel(river, plain) {
   const paint = back => {
     const o = chartOptions(river, back), anchor = lastKnown(o.flow), at = k => plain.flow.map(row => row[k]);
     const lines = [{ name: 'Predicted', values: at(MIDDLE), from: back, anchor, colour: 'var(--blue)', width: 2.8 }];
-    if (official) lines.unshift({ name: 'Official NWS forecast', values: official, from: back, colour: 'var(--violet)', width: 2 });
+    if (official) lines.unshift({ name: 'Official NWS forecast', values: official, from: back, colour: 'var(--orange)', width: 2 });
     hydrograph(box, { ...o, lines, bands: [
       { name: '9 in 10 range', low: at(1), high: at(7), from: back, anchor, colour: 'var(--blue)', opacity: 0.17 },
       { name: 'Even-odds range', low: at(3), high: at(5), from: back, anchor, colour: 'var(--blue)', opacity: 0.26 }] });
@@ -438,7 +438,7 @@ function chartPanel(river, plain) {
   const seg = html('div', { class: 'seg', role: 'group', 'aria-label': 'History shown' }, [[14, '2 weeks'], [30, '30 days'], [120, '4 months']].map(([v, t]) => html('button', { type: 'button', value: v, onclick: () => paint(v) }, t)));
   queueMicrotask(() => paint(30));
   return html('section', { class: 'panel' }, html('div', { class: 'row apart' }, html('h2', {}, 'River flow and forecast'), seg), box,
-    legend([['Measured', 'var(--flow)'], ['Predicted', 'var(--blue)'], ['Likely range', 'color-mix(in srgb,var(--blue) 40%,transparent)', true], ['Usual for the season', 'var(--usual)', true], ['Rain', 'var(--blue)', true], ['Snow', 'var(--gray)', true], ...(official ? [['Official NWS forecast', 'var(--violet)']] : [])]));
+    legend([['Measured', 'var(--flow)'], ['Predicted', 'var(--blue)'], ['Likely range', 'color-mix(in srgb,var(--blue) 40%,transparent)', true], ['Usual for the season', 'var(--usual)', true], ['Rain', 'var(--blue)', true], ['Snow', 'var(--gray)', true], ...(official ? [['Official NWS forecast', 'var(--orange)']] : [])]));
 }
 
 function officialDaily(live) {
@@ -492,7 +492,7 @@ function whatIf(river, plain, flood) {
 
 function sourcesPanel(river) {
   const parts = river.sources(), most = Math.max(...parts.map(p => p.total), 1e-6);
-  const kinds = [['river', 'Already in the river', 'var(--gray)'], ['melt', 'Melting snow', 'var(--aqua)'], ['rain', 'New rain', 'var(--blue)']];
+  const kinds = [['river', 'Already in the river', 'var(--gray)'], ['melt', 'Melting snow', 'var(--sky)'], ['rain', 'New rain', 'var(--blue)']];
   const sum = k => parts.reduce((a, p) => a + p[k], 0), total = sum('total') || 1, melt = sum('melt') / total, rain = sum('rain') / total;
   const text = rain + melt < 0.08 ? 'This week the river is mostly draining what is already in the ground and the channel.'
     : `${rain >= melt ? 'New rain' : 'Melting snow'} brings ${share(Math.max(rain, melt))} of this week’s water${Math.min(rain, melt) > 0.05 ? `, ${rain >= melt ? 'melting snow' : 'new rain'} ${share(Math.min(rain, melt))}` : ''}.`;

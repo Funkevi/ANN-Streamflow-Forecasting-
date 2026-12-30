@@ -96,7 +96,7 @@ async function placePanel(name, where, lat, lon) {
   const peaks = [...yearMax.values()].sort((a, b) => a - b), high = cut(peaks, 0.5);
   const ahead = middle.slice(split), now = flow[split - 1] ?? middle[split], season = near(day.time[split]), rank = season.filter(v => v < now).length / Math.max(1, season.length);
   const top = Math.max(...ahead.filter(v => v != null)), when = day.time[split + ahead.indexOf(top)];
-  const change = top > now * 1.2 ? `It is set to rise to about ${flowText(top)} by ${dayLabel(when)}.` : ahead.at(-1) < now * 0.85 ? `It is set to fall to about ${flowText(ahead.at(-1))} by ${dayLabel(day.time.at(-1))}.` : `It is set to stay near ${flowText(middle[split + 7] ?? now)}.`;
+  const change = top > now * 1.2 ? `Water is rising to about ${flowText(top)} by ${dayLabel(when)}.` : ahead.at(-1) < now * 0.85 ? `Water is decreasing to about ${flowText(ahead.at(-1))} by ${dayLabel(day.time.at(-1))}.` : `Water is steady, near ${flowText(middle[split + 7] ?? now)}.`;
   const box = html('div', { class: 'chart' }), from = split, slice = k => cfs(k).slice(split).map((v, i) => v ?? ahead[i]);
   queueMicrotask(() => hydrograph(box, { first: day.time[0], days: day.time.length, flow: flow.slice(0, split), rain: [], at: split - 1, usual, unit: flowUnit(), format: flowText, rainText: String,
     levels: [{ name: 'High water (about every second year)', flow: high }], label: `River flow near ${name}`,

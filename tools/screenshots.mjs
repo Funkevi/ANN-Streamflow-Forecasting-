@@ -48,7 +48,7 @@ const today = await (await fetch(new URL('live/today.json', app))).json();
 const busiest = Object.entries(today.rivers).filter(([, r]) => r.flood_chance != null && r.age === 0).sort((a, b) => b[1].high_chance - a[1].high_chance)[0][0];
 const river = process.env.RIVER ?? busiest;
 const shots = [
-  ['map', '#/', 'dark', [1280, 1060], ''],
+  ['map', '#/', 'light', [1280, 1060], ''],
   ['flood_risk', '#/', 'light', [1280, 900], at('Flood risk')],
   ['river', `#/river/${river}`, 'light', [1280, 1000], ''],
   ['forecast_chart', `#/river/${river}`, 'light', [1280, 640], at('River flow and forecast')],

@@ -19,10 +19,10 @@ from matplotlib import font_manager
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 OUT = ROOT / "docs" / "img"
-INK, SOFT, LINE = "#0f2230", "#516573", "#d9e2e8"
-BLUE, ORANGE, AQUA, VIOLET, GRAY = "#257de0", "#f47230", "#00b894", "#6a4ce2", "#8b9aa5"
-STYLE = {"forecaster": ("This model", BLUE), "regression": ("Regression", ORANGE), "original_lstm": ("Original LSTM", AQUA),
-         "original_ann": ("Original ANN", VIOLET), "persistence": ("Tomorrow is like today", GRAY)}
+INK, SOFT, LINE = "#0c2340", "#4a617c", "#d3e0f0"
+BLUE, ORANGE, SKY, RUST, GRAY = "#1467d8", "#f07a1a", "#38a9e0", "#a8480a", "#8497ae"
+STYLE = {"forecaster": ("This model", BLUE), "regression": ("Regression", ORANGE), "original_lstm": ("Original LSTM", SKY),
+         "original_ann": ("Original ANN", RUST), "persistence": ("Tomorrow is like today", GRAY)}
 DAYS = np.arange(1, 8)
 
 
@@ -82,7 +82,7 @@ def accuracy(test: dict) -> None:
 
 def real_forecasts(archive: dict) -> None:
     figure, (left, right) = plt.subplots(1, 2, figsize=(13, 4.6), width_ratios=(1.15, 1))
-    STYLE["perfect_weather"] = ("If forecasts were perfect", VIOLET)
+    STYLE["perfect_weather"] = ("If forecasts were perfect", RUST)
     methods = ["forecaster", "perfect_weather", "regression", "original_lstm", "persistence"]
     top = max(max(archive["methods"][m]["relative_error_median"]) for m in methods)
     left.set_ylim(0, top * 1.08)
@@ -91,7 +91,7 @@ def real_forecasts(archive: dict) -> None:
     left.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
     levels = np.array(archive["calibration"]["levels"])
     right.plot([0, 1], [0, 1], color=GRAY, lw=1.4)
-    for day, colour in ((1, BLUE), (4, AQUA), (7, ORANGE)):
+    for day, colour in ((1, BLUE), (4, SKY), (7, ORANGE)):
         right.plot(levels, archive["calibration"]["share_below"][day - 1], color=colour, lw=2, marker="o", ms=7, mec="white", mew=1.5,
                    label=f"{day} day{'s' if day > 1 else ''} ahead")
     right.set_title("Are the ranges honest?")
@@ -108,7 +108,7 @@ def real_forecasts(archive: dict) -> None:
 
 def high_water(test: dict) -> None:
     figure, ax = plt.subplots(figsize=(9.5, 4.3))
-    rows = {"This model": ("forecaster_30", BLUE), "Regression": ("regression", ORANGE), "Original LSTM": ("original_lstm", AQUA)}
+    rows = {"This model": ("forecaster_30", BLUE), "Regression": ("regression", ORANGE), "Original LSTM": ("original_lstm", SKY)}
     width = 0.24
     for k, (name, (key, colour)) in enumerate(rows.items()):
         values = [test["events"][f"day{d}"][key]["detected"] for d in DAYS]

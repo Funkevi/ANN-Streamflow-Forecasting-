@@ -4,9 +4,9 @@ import { load, share } from './app.js';
 
 const DAYS = ['1', '2', '3', '4', '5', '6', '7'];
 const STYLE = {
-  forecaster: ['This model', 'var(--blue)', true], regression: ['Regression', 'var(--orange)'], original_lstm: ['Original LSTM', 'var(--aqua)'],
-  original_ann: ['Original ANN', 'var(--violet)'], persistence: ['Tomorrow is like today', 'var(--gray)'],
-  perfect_weather: ['If weather forecasts were perfect', 'var(--violet)'], before_adapting: ['Before adapting', 'var(--orange)'] };
+  forecaster: ['This model', 'var(--blue)', true], regression: ['Regression', 'var(--orange)'], original_lstm: ['Original LSTM', 'var(--sky)'],
+  original_ann: ['Original ANN', 'var(--rust)'], persistence: ['Tomorrow is like today', 'var(--gray)'],
+  perfect_weather: ['If weather forecasts were perfect', 'var(--rust)'], before_adapting: ['Before adapting', 'var(--orange)'] };
 const score = (v, exact) => v == null ? 'n/a' : v.toFixed(exact ? 3 : 1);
 
 function chart(title, text, options, note) {
@@ -64,7 +64,7 @@ export async function accuracyPage(main) {
     html('div', { class: 'two' },
       chart('Rivers it never saw', `The model was trained again without ${unseen.rivers} of the rivers and then asked to forecast them.`,
         { x: DAYS, xTitle: 'Days ahead', low: 0, high: 1, count: 5, format: score, side: 20, label: 'Skill on rivers left out of training',
-          series: [{ name: 'Never trained on them', colour: 'var(--blue)', strong: true, values: unseen.methods.forecaster.nse_median }, { name: 'Trained on them', colour: 'var(--aqua)', values: unseen.methods.trained_on_them.nse_median }, { name: 'Tomorrow is like today', colour: 'var(--gray)', values: unseen.methods.persistence.nse_median.map(v => Math.max(0, v)) }] }),
+          series: [{ name: 'Never trained on them', colour: 'var(--blue)', strong: true, values: unseen.methods.forecaster.nse_median }, { name: 'Trained on them', colour: 'var(--sky)', values: unseen.methods.trained_on_them.nse_median }, { name: 'Tomorrow is like today', colour: 'var(--gray)', values: unseen.methods.persistence.nse_median.map(v => Math.max(0, v)) }] }),
       chart('Are the ranges honest?', 'If the model says 90%, it should be right 90% of the time. The closer to the gray line, the more honest.',
         { x: archive.calibration.levels.map(v => `${Math.round(v * 100)}%`), xTitle: 'What the model says', low: 0, high: 1, count: 5, format: v => share(v), side: 20, diagonal: archive.calibration.levels, label: 'Stated against actual frequency',
           series: [{ name: '1 day ahead', colour: 'var(--blue)', dots: true, values: archive.calibration.share_below[0] }, { name: '7 days ahead', colour: 'var(--orange)', dots: true, values: archive.calibration.share_below[6] }] })),

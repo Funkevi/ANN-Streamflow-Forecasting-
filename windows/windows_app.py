@@ -83,7 +83,9 @@ def main() -> None:
         # A profile of its own, so this window is not handed to an Edge that is already open.
         wait_for_window(subprocess.Popen([
             str(browser), f"--app={address}", f"--user-data-dir={DATA / 'window'}", "--window-size=1320,940",
-            "--no-first-run", "--no-default-browser-check", "--disable-background-mode"]))
+            "--no-first-run", "--no-default-browser-check", "--disable-background-mode",
+            # Without these a new profile signs in with the Windows account and offers to sync its browsing data.
+            "--disable-sync", "--disable-features=msImplicitSignin"]))
     else:
         webbrowser.open(address)
         ctypes.windll.user32.MessageBoxW(0, "Streamflow is open in your browser.\n\nPress OK to stop it.", "Streamflow", 0x40)
